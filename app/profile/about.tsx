@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Avatar, Card, FadeIn, Header, Row, Screen, SectionTitle, T } from '@/components/ui';
-import { LogoMark } from '@/components/Logo';
+import { Logo } from '@/components/Logo';
 import { Ionicons } from '@/components/icons';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
@@ -41,13 +41,8 @@ export default function About() {
         <Image source={PHOTOS.pasture_seraidi} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
         <LinearGradient colors={['rgba(4,47,36,0.15)', 'rgba(4,47,36,0.88)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         <View style={{ flex: 1, justifyContent: 'flex-end', padding: 18 }}>
-          <Row gap={12}>
-            <LogoMark size={54} />
-            <View style={{ flex: 1 }}>
-              <T v="h1" color="#fff">Vet<T v="h1" color="#6EE7B7">Pulse</T></T>
-              <T v="small" color="rgba(255,255,255,0.88)">{t('about.startup')} 🇩🇿</T>
-            </View>
-          </Row>
+          <Logo width={190} light />
+          <T v="small" color="rgba(255,255,255,0.88)" style={{ marginTop: 6 }}>{t('about.startup')} 🇩🇿</T>
         </View>
       </View>
 

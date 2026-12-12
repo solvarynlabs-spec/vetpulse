@@ -16,7 +16,7 @@ const fr: Record<string, string> = {
   'tab.index': 'Accueil', 'tab.animals': 'Animaux', 'tab.monitoring': 'Monitoring', 'tab.ai': 'IA', 'tab.profile': 'Profil', 'tab.patients': 'Patients',
   'range.live': 'Temps réel', 'range.7d': '7 jours', 'range.30d': '30 jours',
   // splash / onboarding
-  'splash.tagline': 'La santé animale, en temps réel',
+  'splash.tagline': "Suivi intelligent de la santé animale",
   'onb.1.title': 'Surveillez la santé de vos animaux en temps réel',
   'onb.1.text': 'Fréquence cardiaque, température, activité et appuis : chaque animal équipé transmet ses constantes en continu.',
   'onb.2.title': "Connectez votre station VetPulse",

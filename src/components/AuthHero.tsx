@@ -29,7 +29,7 @@ export function AuthHero({ title, subtitle, photo = 'field', height = 250, child
       <LinearGradient colors={['rgba(4,47,36,0.6)', 'rgba(4,47,36,0.15)', p.bg]} locations={[0, 0.5, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 22, flex: 1, justifyContent: 'space-between', paddingBottom: 18, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Logo size={32} light />
+          <Logo width={116} white />
           {children}
         </View>
         <Animated.View style={{ opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [26, 0] }) }] }}>

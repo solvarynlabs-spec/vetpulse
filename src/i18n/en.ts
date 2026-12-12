@@ -14,7 +14,7 @@ const en: Record<string, string> = {
   'role.breeder': 'Breeder', 'role.vet': 'Veterinarian',
   'tab.index': 'Home', 'tab.animals': 'Animals', 'tab.monitoring': 'Monitoring', 'tab.ai': 'AI', 'tab.profile': 'Profile', 'tab.patients': 'Patients',
   'range.live': 'Live', 'range.7d': '7 days', 'range.30d': '30 days',
-  'splash.tagline': 'Animal health, in real time',
+  'splash.tagline': "Smart animal health monitoring",
   'onb.1.title': "Monitor your animals' health in real time",
   'onb.1.text': 'Heart rate, temperature, activity and limb load: every equipped animal streams its vital signs continuously.',
   'onb.2.title': "Connect your VetPulse station",

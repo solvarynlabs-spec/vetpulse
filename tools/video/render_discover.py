@@ -239,7 +239,7 @@ def ecg_points(width, y, amp):
     return pts
 
 
-ECG = ecg_points(W + 200, 600, 120)
+ECG = ecg_points(W + 200, 530, 120)
 
 
 INTRO_GLOW = radial_glow(W / 2, 640, 420, 420, GREEN, 70)
@@ -262,14 +262,10 @@ def scene_intro(t, tl):
         d.ellipse([hx - 9, hy - 9, hx + 9, hy + 9], fill=(255, 255, 255, 255))
     a = int(255 * ease((tl - 1.5) / 0.6))
     if a:
-        f = F("la_xb", 86)
-        wv, wp = d.textlength("Vet", font=f), d.textlength("Pulse", font=f)
-        x0 = W / 2 - (wv + wp) / 2
-        d.text((x0, 760), "Vet", font=f, fill=(255, 255, 255, a))
-        d.text((x0 + wv, 760), "Pulse", font=f, fill=(*GREEN, a))
+        put_logo(fr, "logo_light", 480, W / 2 - 240, 645, a / 255)
     a2 = int(255 * ease((tl - 2.3) / 0.6))
     if a2:
-        text_center(fr, "حكاية من بلادنا", F("ar_b", 40), 885, (203, 213, 225), a2, stroke=0)
+        text_center(fr, "حكاية من بلادنا", F("ar_b", 40), 915, (203, 213, 225), a2, stroke=0)
     return fr
 
 
@@ -384,6 +380,18 @@ ImageDraw.Draw(_sh).rounded_rectangle([60, 70, PHW + 60, PHH + 70], radius=60, f
 PHONE_SHADOW = _sh.filter(ImageFilter.GaussianBlur(26))
 
 
+_LOGOS = {}
+
+
+def put_logo(img, name, width, x, y, alpha=1.0):
+    """The team's logo (assets/brand, made by tools/make_logo.py)."""
+    if (name, width) not in _LOGOS:
+        im = Image.open(os.path.join(ROOT, "assets", "brand", name + ".png")).convert("RGBA")
+        _LOGOS[name, width] = im.resize((width, round(width * im.height / im.width)), Image.LANCZOS)
+    im = _LOGOS[name, width]
+    img.alpha_composite(with_alpha(im, alpha) if alpha < 1 else im, (round(x), round(y)))
+
+
 def ar_left(d, x, y, text, font, fill):
     d.text((x, y), text, font=font, fill=fill, direction="rtl", language="ar")
 
@@ -395,8 +403,7 @@ def phone_ui(tl):
     d.rounded_rectangle([12, 12, PHW - 13, PHH - 13], radius=48, fill=(245, 247, 250, 255))
     d.rounded_rectangle([PHW / 2 - 56, 22, PHW / 2 + 56, 50], radius=14, fill=(10, 12, 18, 255))
     d.text((40, 24), "9:41", font=F("la_sb", 18), fill=(15, 23, 42, 255))
-    d.text((34, 78), "Vet", font=F("la_xb", 30), fill=(15, 23, 42, 255))
-    d.text((34 + d.textlength("Vet", font=F("la_xb", 30)), 78), "Pulse", font=F("la_xb", 30), fill=(*GREEN, 255))
+    put_logo(ph, "logo", 128, 30, 56)
     d.ellipse([PHW - 76, 76, PHW - 36, 116], fill=(*GREEN, 255))
     d.text((PHW - 66, 84), "KB", font=F("la_b", 17), fill=(255, 255, 255, 255))
     # animal card
@@ -454,14 +461,13 @@ def scene_farmer(t, tl):
     if nb:
         lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
-        ny = 122 + int((1 - nb) * -160)
+        ny = 146 + int((1 - nb) * 24)
         d.rounded_rectangle([60, ny, W - 60, ny + 108], radius=26, fill=(255, 255, 255, 245))
-        d.rounded_rectangle([82, ny + 22, 146, ny + 86], radius=16, fill=(*GREEN, 255))
-        d.line([(92, ny + 56), (106, ny + 56), (112, ny + 40), (120, ny + 72), (126, ny + 56), (138, ny + 56)], fill=(255, 255, 255, 255), width=4)
+        put_logo(lay, "mark", 68, 80, ny + 20)
         d.text((166, ny + 20), "VetPulse", font=F("la_sb", 18), fill=(100, 116, 139, 255))
         ar_left(d, 262, ny + 11, "دروك", F("ar_sb", 18), (100, 116, 139, 255))
         ar_left(d, 166, ny + 42, "زينة سخانتها طالعة، شوفها دروك", F("ar_b", 25), (15, 23, 42, 255))
-        fr.alpha_composite(lay)
+        fr.alpha_composite(with_alpha(lay, nb))
     return fr
 
 
@@ -499,11 +505,7 @@ def scene_outro(t, tl):
     a = int(255 * ease((tl - 3.4) / 0.6))
     if a:
         text_center(fr, "« Ensemble, on sauve l’Algérie »", F("la_sb", 24), 686, (148, 163, 184), a, rtl=False, stroke=0)
-        f = F("la_xb", 54)
-        wv, wp = d.textlength("Vet", font=f), d.textlength("Pulse", font=f)
-        x0 = W / 2 - (wv + wp) / 2
-        d.text((x0, 1020), "Vet", font=f, fill=(255, 255, 255, a))
-        d.text((x0 + wv, 1020), "Pulse", font=f, fill=(*GREEN, a))
+        put_logo(fr, "logo_full_light", 480, W / 2 - 240, 800, a / 255)
         text_center(fr, "Startup algérienne · Abderrahim Salem · Benaboud Roqia", F("la_sb", 19), 1098, (148, 163, 184), a, rtl=False, stroke=0)
         text_center(fr, CREDITS, F("la_sb", 14), 1170, (120, 135, 155), a, rtl=False, stroke=0, maxw=600, lh=1.5)
     end = ease((tl - 6.3) / 0.7)
@@ -568,9 +570,7 @@ def render(t):
             p = clamp((t - s0) / (s1 - s0))
             if p > 0:
                 d.rounded_rectangle([xr - sw * p, 34, xr, 40], radius=3, fill=(255, 255, 255, 235))
-        fv = F("la_xb", 26)
-        d.text((40, 62), "Vet", font=fv, fill=(255, 255, 255, 235))
-        d.text((40 + d.textlength("Vet", font=fv), 62), "Pulse", font=fv, fill=(*MINT, 235))
+        put_logo(over, "logo_light", 170, 34, 50)
     for c0, c1, label, col in CHIPS:
         a = fade(t, c0, c1)
         if a > 0:

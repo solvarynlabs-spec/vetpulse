@@ -14,7 +14,7 @@ const ar: Record<string, string> = {
   'role.breeder': 'مربي', 'role.vet': 'طبيب بيطري',
   'tab.index': 'الرئيسية', 'tab.animals': 'الحيوانات', 'tab.monitoring': 'المراقبة', 'tab.ai': 'المساعد', 'tab.profile': 'حسابي', 'tab.patients': 'المرضى',
   'range.live': 'مباشر', 'range.7d': '7 أيام', 'range.30d': '30 يوماً',
-  'splash.tagline': 'صحة الحيوان في الوقت الحقيقي',
+  'splash.tagline': "متابعة ذكية لصحة الحيوان",
   'onb.1.title': 'راقب صحة حيواناتك في الوقت الحقيقي',
   'onb.1.text': 'نبض القلب، الحرارة، النشاط والارتكاز: كل حيوان مجهّز يرسل مؤشراته الحيوية باستمرار.',
   'onb.2.title': "وصّل محطة VetPulse",

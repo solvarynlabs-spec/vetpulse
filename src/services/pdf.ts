@@ -3,10 +3,11 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { router } from 'expo-router';
 import { create } from 'zustand';
+import { LOGO_LIGHT_URI } from '@/data/logoData';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-const LOGO = `<svg width="40" height="40" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#047857"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg)"/><path d="M8 36 H20 L24 28 L30 46 L36 16 L41 36 H56" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const LOGO = `<img src="${LOGO_LIGHT_URI}" alt="VetPulse" style="width:150px;display:block;filter:brightness(0) invert(1)"/>`;
 
 export function reportShell(title: string, body: string, opts: { rtl?: boolean; footer: string; subtitle?: string }) {
   const font = opts.rtl ? 'Cairo' : 'Inter';
@@ -41,7 +42,7 @@ tr:last-child td{border-bottom:0}tr:nth-child(even) td{background:#FBFCFB}
 .ft{margin-top:26px;border-top:1px solid #E3EAE6;padding-top:8px;color:#64748B;font-size:9.5px;display:flex;justify-content:space-between}
 .sig{margin-top:40px;display:flex;justify-content:flex-end}.sig div{border-top:1px solid #0F172A;width:230px;text-align:center;padding-top:4px}
 </style></head><body><div class="page">
-<div class="cover"><div class="brand">${LOGO}<div><b>Vet<span>Pulse</span></b><div class="sub">${esc(opts.footer.split(' · ')[0])}</div></div></div>
+<div class="cover"><div class="brand">${LOGO}<div><div class="sub">${esc(opts.footer.split(' · ')[0])}</div></div></div>
 <div class="meta"><h1>${esc(title)}</h1>${esc(opts.subtitle ?? '')}<br/>${new Date().toLocaleString()}</div></div>
 
 ${body}

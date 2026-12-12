@@ -102,7 +102,7 @@ export default function Onboarding() {
 
       <SafeAreaView style={{ position: 'absolute', top: 0, left: 0, right: 0 }} edges={['top']} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10 }}>
-          <Logo size={32} light />
+          <Logo width={116} white />
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {LANGS.map((l) => (
               <Pressable key={l.code} onPress={() => setSettings({ lang: l.code })} accessibilityRole="button" accessibilityState={{ selected: lang === l.code }}
