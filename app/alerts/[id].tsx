@@ -11,6 +11,8 @@ import { thresholdsFor, useApp, useCurrentUser, useLive } from '@/store';
 import { tk } from '@/services/alerts';
 import { photoSource } from '@/data/photos';
 import { contactVet } from '@/services/contact';
+import { alertText } from '@/services/send';
+import { SendButton } from '@/components/SendSheet';
 import { NearestPolice } from '@/components/NearestPolice';
 
 export default function AlertDetail() {
@@ -82,6 +84,7 @@ export default function AlertDetail() {
       <Notice tone="warning" icon="shield-half-outline" text={t('ai.disclaimer')} style={{ marginTop: 14 }} />
       <Button title={t('alerts.openMonitoring')} icon="pulse" onPress={() => router.push({ pathname: '/(tabs)/monitoring', params: { id: a.id } })} style={{ marginTop: 14 }} />
       {al.param === 'geofence' && <Button title={t('animal.locate')} icon="navigate" variant="secondary" onPress={() => router.push({ pathname: '/map', params: { focus: a.id } })} style={{ marginTop: 8 }} />}
+      <SendButton content={() => ({ title: `${a.name} — ${t(`param.${al.param}`)}`, text: alertText(al, a, farmOfAnimal, t, fmt, wil), animalId: a.id, farmId: a.farmId })} style={{ marginTop: 8 }} />
       {me?.role !== 'vet' && al.level !== 'normal' && <Button title={t('ai.contactVet')} icon="call" variant="danger" onPress={() => contactVet(router, a)} style={{ marginTop: 8 }} />}
       <Button title={t('alerts.markUnread')} variant="ghost" onPress={() => { markAlert(al.id, false); router.back(); }} style={{ marginTop: 8 }} />
     </Screen>
@@ -125,6 +128,7 @@ function FarmAlertDetail({ id }: { id: string }) {
         <View style={{ marginTop: 14 }}><NearestPolice lat={farm.lat} lng={farm.lng} /></View>
       )}
       <Button title={t(`alerts.open.${al.param === 'fire' ? 'fire' : 'tool'}`)} icon={al.param === 'fire' ? 'navigate' : 'arrow-forward'} onPress={() => router.push(target as never)} style={{ marginTop: 14, ...(al.param === 'fire' ? { backgroundColor: '#DC2626' } : {}) }} />
+      <SendButton content={() => ({ title: `${farm?.name ?? 'VetPulse'} — ${t(`param.${al.param}`)}`, text: alertText(al, undefined, farm, t, fmt, wil), image: al.photo, farmId: farm?.id })} style={{ marginTop: 8 }} />
     </Screen>
   );
 }

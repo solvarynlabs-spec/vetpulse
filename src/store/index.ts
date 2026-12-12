@@ -16,7 +16,7 @@ export interface Settings {
   apiUrl: string;
   biometric: boolean;
   notif: { critical: boolean; watch: boolean; normal: boolean; push: boolean; sound: boolean; quietHours: boolean };
-  privacy: { shareWithVet: boolean; assistantAccess: boolean; analytics: boolean };
+  privacy: { assistantAccess: boolean; analytics: boolean };
   plan: 'free' | 'pro' | 'coop' | 'enterprise';
   /** SMS alerts for phones without Internet (sent by the server through an SMS gateway) */
   sms: { enabled: boolean; phone: string; criticalOnly: boolean };
@@ -28,7 +28,7 @@ export interface Settings {
   avgTreatmentCost: number;
 }
 
-export interface SyncOp { id: string; method: 'POST' | 'PUT' | 'DELETE'; path: string; body?: unknown; date: string }
+export interface SyncOp { id: string; method: 'POST' | 'PUT' | 'DELETE'; path: string; body?: unknown; date: string; by?: string }
 
 interface AppState {
   hydrated: boolean;
@@ -56,6 +56,8 @@ interface AppState {
   souk: SoukPrice[];
   weather: Record<string, WeatherCache>;
   checks: Record<string, string>;
+  /** vets chosen by the breeder: they receive the herd, the alerts and the measurements */
+  vetIds: string[];
 
   set: (p: Partial<AppState>) => void;
   setSettings: (p: Partial<Settings>) => void;
@@ -104,7 +106,7 @@ const defaultSettings: Settings = {
   apiUrl: Platform.OS !== 'web' ? 'https://vetpulse-34w8.onrender.com' : typeof window !== 'undefined' && window.location?.protocol === 'https:' ? window.location.origin : 'http://localhost:8000',
   biometric: false,
   notif: { critical: true, watch: true, normal: false, push: true, sound: true, quietHours: false },
-  privacy: { shareWithVet: true, assistantAccess: true, analytics: false },
+  privacy: { assistantAccess: true, analytics: false },
   plan: 'free',
   sms: { enabled: false, phone: '', criticalOnly: true },
   neighbours: [],
@@ -134,6 +136,7 @@ const emptyState = () => ({
   souk: [] as SoukPrice[],
   weather: {} as Record<string, WeatherCache>,
   checks: {} as Record<string, string>,
+  vetIds: [] as string[],
 });
 
 const upsert = <T extends { id: string }>(arr: T[], item: T) => {
@@ -156,7 +159,7 @@ export const useApp = create<AppState>()(
       setSettings: (p) => set({ settings: { ...get().settings, ...p } }),
       log: (text) => set({ activity: [{ id: uid('log'), date: new Date().toISOString(), text }, ...get().activity].slice(0, 200) }),
       enqueue: (op) => {
-        set({ syncQueue: [...get().syncQueue, { ...op, id: uid('op'), date: new Date().toISOString() }] });
+        set({ syncQueue: [...get().syncQueue, { ...op, id: uid('op'), date: new Date().toISOString(), by: get().userId }] });
       },
 
       upsertUser: (u) => set({ users: upsert(get().users, u) }),
@@ -188,13 +191,15 @@ export const useApp = create<AppState>()(
         const recent = get().alerts.find((x) => x.animalId === a.animalId && x.param === a.param && Date.now() - new Date(x.date).getTime() < 30 * 60000);
         if (recent && (recent.level === a.level || (recent.level === 'critical' && a.level === 'watch'))) return false;
         set({ alerts: [a, ...get().alerts].slice(0, 300) });
+        const farm = get().farms.find((f) => f.id === (a.farmId ?? get().animals.find((x) => x.id === a.animalId)?.farmId));
+        if (farm && farm.ownerId === get().userId) get().enqueue({ method: 'POST', path: `/farms/${farm.id}/alerts`, body: a }); // for the vets chosen by the breeder
         return true;
       },
       markAlert: (id, read) => set({ alerts: get().alerts.map((a) => (a.id === id ? { ...a, read } : a)) }),
       markAllAlerts: () => set({ alerts: get().alerts.map((a) => ({ ...a, read: true })) }),
       upsertAppointment: (a) => { set({ appointments: upsert(get().appointments, a) }); get().enqueue({ method: 'PUT', path: `/appointments/${a.id}`, body: a }); },
       upsertConsultation: (c) => { set({ consultations: upsert(get().consultations, c) }); get().enqueue({ method: 'PUT', path: `/consultations/${c.id}`, body: c }); },
-      sendMessage: (m) => { set({ messages: [...get().messages, m] }); get().enqueue({ method: 'POST', path: `/threads/${m.threadId}/messages`, body: m }); },
+      sendMessage: (m) => { set({ messages: [...get().messages, m] }); const to = get().threads.find((x) => x.id === m.threadId)?.members.find((x) => x !== m.from); if (to) get().enqueue({ method: 'POST', path: '/messages', body: { id: m.id, to, text: m.text, image: m.image } }); },
       upsertThread: (t) => set({ threads: upsert(get().threads, t) }),
       upsertGeofence: (g) => set({ geofences: upsert(get().geofences, g) }),
       removeGeofence: (id) => set({ geofences: get().geofences.filter((g) => g.id !== id) }),

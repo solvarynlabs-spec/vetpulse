@@ -26,7 +26,7 @@ class Settings(BaseSettings):
         return "postgresql+asyncpg://" + v.split("://", 1)[1] if v.startswith(("postgres://", "postgresql://")) else v
 
     jwt_secret: str = secrets.token_urlsafe(32)  # set VP_JWT_SECRET in production
-    jwt_hours: int = 72
+    jwt_hours: int = 720  # the app renews its session once a day (POST /auth/refresh)
     firebase_credentials: str | None = None   # path to service-account JSON for FCM
     groq_api_key: str | None = Field(default=None, validation_alias="GROQ_API_KEY")
     groq_model: str = "llama-3.3-70b-versatile"

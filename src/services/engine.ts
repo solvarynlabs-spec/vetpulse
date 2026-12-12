@@ -17,6 +17,8 @@ export function handleReading(animalId: string, r: Reading) {
   if (!a) return;
   const prev = useLive.getState().latest[animalId];
   useLive.getState().push(animalId, r);
+  // a vet receives the alerts of the breeder's app and of the server (services/share.ts), with the breeder's zones and settings
+  if (s.users.find((u) => u.id === s.userId)?.role === 'vet') return;
   const alerts = evaluateReading(a, r, thresholdsFor(a, s.thresholds), s.geofences, prev);
   checkHerdForFire(a.farmId);
   // green "back to normal" alert when a parameter that was alerting has been fine for 10 minutes

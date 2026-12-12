@@ -19,6 +19,8 @@ export interface User {
   clinic?: string;
   wilaya?: string;
   createdAt: string;
+  /** received from the server (breeder or vet linked to this account), not created on this phone */
+  shared?: boolean;
 }
 
 export interface Farm {
@@ -34,6 +36,7 @@ export interface Farm {
   ownerId: string;
   /** gathering point used by the fire evacuation plan */
   assembly?: { lat: number; lng: number };
+  shared?: boolean;
 }
 
 export interface Vaccination { id: string; name: string; date: string; nextDue?: string; vet?: string }
@@ -81,6 +84,7 @@ export interface Animal {
   deviceId?: string;
   archived?: boolean;
   createdAt: string;
+  shared?: boolean;
 }
 
 export type DeviceState = 'connected' | 'disconnected' | 'scanning' | 'error' | 'connecting';
@@ -106,6 +110,7 @@ export interface Device {
   ip?: string; // address on the farm Wi-Fi
   cloud?: string; // station code when it is read through the server (any network)
   ssid?: string;
+  shared?: boolean;
 }
 
 export interface Reading {
@@ -150,6 +155,7 @@ export interface Alert {
   action: string;
   read: boolean;
   source: DataSource;
+  shared?: boolean;
 }
 
 export interface Appointment { id: string; animalId: string; vetId: string; farmId: string; date: string; reason: string; status: 'planned' | 'done' | 'cancelled' }

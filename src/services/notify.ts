@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { create } from 'zustand';
 
-export interface Banner { id: string; title: string; body: string; level: 'normal' | 'watch' | 'critical'; photo?: string; alertId?: string }
+export interface Banner { id: string; title: string; body: string; level: 'normal' | 'watch' | 'critical'; photo?: string; alertId?: string; threadId?: string }
 
 export const useBanner = create<{ queue: Banner[]; push: (b: Banner) => void; pop: () => void }>()((set, get) => ({
   queue: [],
@@ -46,12 +46,12 @@ export function notificationsReady() { return ready; }
 
 /** Shows the alert in-app and as a system notification on the phone / computer. */
 export async function notify(title: string, body: string, level: Banner['level'], data?: Record<string, string>, photo?: string) {
-  useBanner.getState().push({ id: `${Date.now()}-${Math.random()}`, title, body, level, photo, alertId: data?.alertId });
+  useBanner.getState().push({ id: `${Date.now()}-${Math.random()}`, title, body, level, photo, alertId: data?.alertId, threadId: data?.threadId });
   if (!ready) return;
   if (Platform.OS === 'web') {
     try {
       const n = new Notification(title, { body, tag: data?.alertId ?? title, requireInteraction: level === 'critical' });
-      n.onclick = () => { window.focus(); if (data?.alertId) window.location.assign(`/alerts/${data.alertId}`); };
+      n.onclick = () => { window.focus(); if (data?.alertId) window.location.assign(`/alerts/${data.alertId}`); else if (data?.threadId) window.location.assign(`/messages/${data.threadId}`); };
     } catch {}
     return;
   }

@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@/components/icons';
-import { Card, FadeIn, Row, Screen, SectionTitle, T, haptic, type IonName } from '@/components/ui';
+import { Card, FadeIn, Notice, Row, Screen, SectionTitle, T, haptic, type IonName } from '@/components/ui';
 import { AnimalRow } from '@/components/animal';
 import { useHerdStats } from '@/components/herd';
 import { TopBar } from '@/components/TopBar';
@@ -76,6 +76,7 @@ export default function VetHome() {
         <Tile icon="document-text" label={t('vet.reports')} sub={t('vet.reportsSub')} color="#64748B" onPress={() => router.push('/reports')} />
       </View>
 
+      {breeders.length === 0 && <Notice text={t('vet.noBreeder')} style={{ marginTop: 14 }} />}
       <SectionTitle title={t('vet.priority')} action={t('common.seeAll')} onAction={() => router.push('/(tabs)/animals')} />
       {priority.length === 0 && <Card><T v="small">{t('vet.noPriority')}</T></Card>}
       {priority.slice(0, 5).map((a) => <AnimalRow key={a.id} animal={a} />)}

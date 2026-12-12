@@ -21,7 +21,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import assistant, mailer, ml, photo_health, scales, stations, vision
+from . import assistant, mailer, ml, photo_health, scales, share, stations, vision
 from .core import SessionLocal, can_access_animal, check_password, current_user, get_db, hash_password, make_token, require_role, settings
 from .ingest import ingest, packet_to_reading
 from .sms import sms_audience
@@ -45,6 +45,7 @@ app = FastAPI(title="VetPulse API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(scales.router)
 app.include_router(stations.router)
+app.include_router(share.router)
 os.makedirs("firmware", exist_ok=True)
 app.mount("/firmware", StaticFiles(directory="firmware"), name="firmware")  # OTA binaries: firmware/<model>/<version>.bin
 
@@ -225,6 +226,15 @@ async def reset_password(body: ResetIn, db: AsyncSession = Depends(get_db)):
     return {"ok": True}
 
 
+@app.post("/auth/refresh")
+async def refresh(user=Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """A new 30-day session for an account that is still in use: alerts must not stop arriving after a while."""
+    role = (await db.execute(text("SELECT role::text FROM users WHERE id = :u"), {"u": user["sub"]})).scalar()
+    if not role:
+        raise HTTPException(401, "unknown account")
+    return {"token": make_token(user["sub"], role)}
+
+
 class PushTokenIn(BaseModel):
     token: str
 
@@ -247,6 +257,9 @@ async def put_farm(farm_id: str, f: dict[str, Any], user=Depends(require_role("b
         WHERE farms.owner_id = :o
     """), {"id": farm_id, "o": user["sub"], "n": f["name"], "w": f["wilaya"], "c": f.get("commune"), "lat": f["lat"], "lng": f["lng"],
            "a": f.get("areaHa"), "s": f.get("types", []), "b": f.get("buildings", [])})
+    # a second farm is shared with the same vets as the first one
+    await db.execute(text("""INSERT INTO farm_vets (farm_id, vet_id) SELECT DISTINCT :f, fv.vet_id FROM farm_vets fv JOIN farms f ON f.id = fv.farm_id
+        WHERE f.owner_id = :u AND EXISTS (SELECT 1 FROM farms x WHERE x.id = :f AND x.owner_id = :u) ON CONFLICT DO NOTHING"""), {"f": farm_id, "u": user["sub"]})
     await db.commit()
     return {"ok": True}
 
@@ -264,16 +277,20 @@ async def list_animals(user=Depends(current_user), db: AsyncSession = Depends(ge
 @app.put("/animals/{animal_id}")
 async def put_animal(animal_id: str, a: dict[str, Any], user=Depends(current_user), db: AsyncSession = Depends(get_db)):
     owns = (await db.execute(text("SELECT 1 FROM farms WHERE id = :f AND owner_id = :u"), {"f": a["farmId"], "u": user["sub"]})).first()
-    if not owns and user["role"] != "vet":
+    exists = (await db.execute(text("SELECT 1 FROM animals WHERE id = :a"), {"a": animal_id})).first()
+    # an existing animal: its owner or a vet they chose; a new one: the owner of the farm
+    if not (await can_access_animal(db, user, animal_id) if exists else owns):
         raise HTTPException(403, "forbidden")
     await db.execute(text("""
-        INSERT INTO animals (id, farm_id, tag, name, species, breed, sex, birth_date, weight_kg, grp, photo_url, allergies, reproduction)
-        VALUES (:id, :f, :tag, :n, :sp, :br, :sex, :bd, :w, :g, :ph, :al, CAST(:rp AS JSONB))
+        INSERT INTO animals (id, farm_id, tag, name, species, breed, sex, birth_date, weight_kg, grp, photo_url, allergies, reproduction, doc, doc_by)
+        VALUES (:id, :f, :tag, :n, :sp, :br, :sex, :bd, :w, :g, :ph, :al, CAST(:rp AS JSONB), CAST(:doc AS JSONB), :by)
         ON CONFLICT (id) DO UPDATE SET tag = EXCLUDED.tag, name = EXCLUDED.name, breed = EXCLUDED.breed, sex = EXCLUDED.sex, birth_date = EXCLUDED.birth_date,
-          weight_kg = EXCLUDED.weight_kg, grp = EXCLUDED.grp, photo_url = EXCLUDED.photo_url, allergies = EXCLUDED.allergies, reproduction = EXCLUDED.reproduction
+          weight_kg = EXCLUDED.weight_kg, grp = EXCLUDED.grp, photo_url = EXCLUDED.photo_url, allergies = EXCLUDED.allergies, reproduction = EXCLUDED.reproduction,
+          doc = EXCLUDED.doc, doc_by = EXCLUDED.doc_by
     """), {"id": animal_id, "f": a["farmId"], "tag": a["tag"], "n": a["name"], "sp": a["species"], "br": a["breed"], "sex": a["sex"],
            "bd": dt.date.fromisoformat(a["birthDate"][:10]), "w": a.get("weightKg"), "g": a.get("group"),
-           "ph": a.get("photo") if str(a.get("photo", "")).startswith("http") else None, "al": a.get("allergies", []), "rp": json.dumps(a.get("reproduction", {}))})
+           "ph": a.get("photo") if str(a.get("photo", "")).startswith("http") else None, "al": a.get("allergies", []), "rp": json.dumps(a.get("reproduction", {})),
+           "doc": share.animal_doc(a), "by": user["sub"]})
     await db.commit()
     return {"ok": True}
 
@@ -475,16 +492,6 @@ async def put_appointment(aid: str, a: dict[str, Any], user=Depends(current_user
     return {"ok": True}
 
 
-@app.post("/threads/{thread_id}/messages", status_code=201)
-async def post_message(thread_id: str, m: dict[str, Any], user=Depends(current_user), db: AsyncSession = Depends(get_db)):
-    member = (await db.execute(text("SELECT 1 FROM thread_members WHERE thread_id = :t AND user_id = :u"), {"t": thread_id, "u": user["sub"]})).first()
-    if not member:
-        raise HTTPException(403, "forbidden")
-    await db.execute(text("INSERT INTO messages (thread_id, sender, body) VALUES (:t, :u, :b)"), {"t": thread_id, "u": user["sub"], "b": m.get("text")})
-    await db.commit()
-    return {"ok": True}
-
-
 @app.post("/support/tickets", status_code=201)
 async def support_ticket(t: dict[str, Any], user=Depends(current_user)):
     return {"ok": True, "id": t.get("id")}
@@ -519,8 +526,9 @@ async def set_sms(body: SmsIn, user=Depends(current_user), db: AsyncSession = De
 
 @app.post("/fires", status_code=201)
 async def post_fire(f: dict[str, Any], user=Depends(current_user), db: AsyncSession = Depends(get_db)):
-    owns = (await db.execute(text("SELECT 1 FROM farms WHERE id = :f AND owner_id = :u"), {"f": f["farmId"], "u": user["sub"]})).first()
-    if not owns and user["role"] != "vet":
+    owns = (await db.execute(text("""SELECT 1 FROM farms f LEFT JOIN farm_vets fv ON fv.farm_id = f.id AND fv.vet_id = :u
+        WHERE f.id = :f AND (f.owner_id = :u OR fv.vet_id IS NOT NULL)"""), {"f": f["farmId"], "u": user["sub"]})).first()
+    if not owns:
         raise HTTPException(403, "forbidden")
     await db.execute(text("""
         INSERT INTO fires (id, farm_id, ts, lat, lng, source, score, active) VALUES (:id, :f, :ts, :lat, :lng, :src, :sc, :a)

@@ -44,7 +44,7 @@ export function NotificationBanner() {
       }}
     >
       <Pressable
-        onPress={() => { close(); router.push(b.alertId ? `/alerts/${b.alertId}` : '/alerts'); }}
+        onPress={() => { close(); router.push(b.threadId ? `/messages/${b.threadId}` : b.alertId ? `/alerts/${b.alertId}` : '/alerts'); }}
         style={[{ backgroundColor: p.dark ? '#111A2B' : '#FFFFFF', borderRadius: 22, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 1, borderColor: p.border, overflow: 'hidden' }, shadow(p, 5)]}
       >
         <View>

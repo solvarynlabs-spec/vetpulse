@@ -40,21 +40,21 @@ def evaluate(r: dict[str, Any], th: dict[str, float], fences: list[Any]) -> list
     hr = r.get("hr")
     if t is not None and t > th["tempMax"]:
         out.append({"level": "critical" if t >= th["tempMax"] + 0.6 else "watch", "param": "temp", "value": f"{t:.1f} °C",
-                    "message": f"alert.msg.tempHigh|{{\"v\":\"{t:.1f}\"}}", "action": "alert.act.fever"})
+                    "message": f"alert.msg.tempHigh|{{\"v\":\"{t:.1f}\"}}", "evidence": f"alert.ev.temp|{{\"v\":\"{t:.1f}\",\"max\":{th['tempMax']}}}", "action": "alert.act.fever"})
     if hr is not None and hr > th["hrMax"]:
         out.append({"level": "critical" if hr > th["hrMax"] * 1.25 else "watch", "param": "hr", "value": f"{hr} bpm",
-                    "message": f"alert.msg.hrHigh|{{\"v\":{hr}}}", "action": "alert.act.cardiac"})
+                    "message": f"alert.msg.hrHigh|{{\"v\":{hr}}}", "evidence": f"alert.ev.hr|{{\"v\":{hr},\"max\":{th['hrMax']}}}", "action": "alert.act.cardiac"})
     p = r.get("pressure")
     if p and len(p) == 4:
         asym = abs(p[2] - p[3]) + abs(p[0] - p[1])
         if asym > th["asymmetryMax"]:
-            out.append({"level": "watch", "param": "gait", "value": f"{asym:.1f} %", "message": "alert.msg.gait", "action": "alert.act.hoof"})
+            out.append({"level": "watch", "param": "gait", "value": f"{asym:.1f} %", "message": "alert.msg.gait", "evidence": f"alert.ev.gait|{{\"v\":\"{asym:.1f}\",\"max\":{th['asymmetryMax']}}}", "action": "alert.act.hoof"})
     if r.get("lat") is not None:
         for g in fences:
             d = haversine(g.lat, g.lng, r["lat"], r["lng"])
             if d > g.radius_m:
                 out.append({"level": "critical" if d > g.radius_m * 1.3 else "watch", "param": "geofence", "value": f"{round(d - g.radius_m)} m",
-                            "message": f"alert.msg.fence|{{\"z\":\"{g.name}\"}}", "action": "alert.act.fence"})
+                            "message": f"alert.msg.fence|{{\"z\":\"{g.name}\"}}", "evidence": f"alert.ev.fence|{{\"d\":{round(d)},\"r\":{g.radius_m}}}", "action": "alert.act.fence"})
     return out
 
 
@@ -83,8 +83,8 @@ async def ingest(animal_id: str, r: dict[str, Any], device_id: str | None = None
             if dup:
                 continue
             await db.execute(text("""
-                INSERT INTO alerts (animal_id, ts, level, param, value, message, action, source) VALUES (:a, :ts, :l, :p, :v, :m, :act, CAST(:src AS data_source))
-            """), {"a": animal_id, "ts": ts, "l": al["level"], "p": al["param"], "v": al["value"], "m": al["message"], "act": al["action"], "src": source})
+                INSERT INTO alerts (animal_id, farm_id, ts, level, param, value, message, evidence, action, source) VALUES (:a, :f, :ts, :l, :p, :v, :m, :e, :act, CAST(:src AS data_source))
+            """), {"a": animal_id, "ts": ts, "l": al["level"], "p": al["param"], "v": al["value"], "m": al["message"], "e": al["evidence"], "f": a.farm_id, "act": al["action"], "src": source})
             await send_push(db, audience, title=f"{a.name} — {al['param']}", body=al["value"], critical=al["level"] == "critical", data={"animalId": animal_id})
             if source == "real":
                 await sms_audience(db, audience, f"VetPulse: {a.name} - {al['param']} {al['value']}. Ouvrez l'app ou appelez votre veterinaire.", al["level"] == "critical")

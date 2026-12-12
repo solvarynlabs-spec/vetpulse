@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Avatar, Button, Card, Header, Input, Pill, Row, Screen, T } from '@/components/ui';
+import { Avatar, Button, Card, Header, Input, Notice, Pill, Row, Screen, T } from '@/components/ui';
 import { useHerdStats } from '@/components/herd';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
-import { useApp, useCurrentUser, uid } from '@/store';
+import { useApp, useCurrentUser } from '@/store';
+import { openThread } from '@/services/share';
 
 export default function Breeders() {
   const router = useRouter();
@@ -15,23 +16,17 @@ export default function Breeders() {
   const me = useCurrentUser();
   const users = useApp(useShallow((s) => s.users.filter((u) => u.role === 'breeder')));
   const farms = useApp((s) => s.farms);
-  const threads = useApp((s) => s.threads);
-  const upsertThread = useApp((s) => s.upsertThread);
   const { animals, levels } = useHerdStats();
   const [q, setQ] = useState('');
   const list = users.filter((u) => !q || `${u.name} ${u.wilaya ?? ''}`.toLowerCase().includes(q.toLowerCase()));
 
-  const message = (uidOther: string, name: string) => {
-    if (!me) return;
-    let th = threads.find((x) => x.members.includes(me.id) && x.members.includes(uidOther));
-    if (!th) { th = { id: uid('th'), members: [me.id, uidOther], title: name }; upsertThread(th); }
-    router.push(`/messages/${th.id}`);
-  };
+  const message = (id: string, name: string) => { if (me) router.push(`/messages/${openThread({ id, name }, 'breeder').id}`); };
 
   return (
     <Screen>
       <Header title={t('vet.breeders')} subtitle={t('vet.breedersSub', { n: users.length, f: farms.length })} />
       <Input icon="search" placeholder={t('common.search')} value={q} onChangeText={setQ} />
+      {users.length === 0 && <Notice text={t('vet.noBreeder')} />}
       {list.map((u) => {
         const fs = farms.filter((f) => u.farmIds.includes(f.id));
         const herd = animals.filter((a) => fs.some((f) => f.id === a.farmId));
@@ -43,7 +38,7 @@ export default function Breeders() {
               <Avatar name={u.name} size={50} />
               <View style={{ flex: 1 }}>
                 <T v="title">{u.name}</T>
-                <T v="caption">{u.phone ?? u.email}</T>
+                <T v="caption">{u.phone || u.email}</T>
                 <Row gap={6} style={{ marginTop: 4 }}>
                   <Pill small text={t('vet.animalsN', { n: herd.length })} />
                   {crit > 0 && <Pill small level="critical" text={`${crit}`} />}

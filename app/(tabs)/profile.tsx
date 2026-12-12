@@ -21,6 +21,7 @@ export default function Profile() {
   const setSettings = useApp((s) => s.setSettings);
   const farms = useApp(useShallow((s) => s.farms.filter((f) => me?.farmIds.includes(f.id))));
   const devices = useApp((s) => s.devices.length);
+  const vets = useApp(useShallow((s) => s.users.filter((u) => s.vetIds.includes(u.id)).map((u) => u.name)));
   const queue = useApp((s) => s.syncQueue.length);
   const animalsCount = useApp((s) => s.animals.filter((a) => !a.archived).length);
   const alertsCount = useApp((s) => s.alerts.filter((a) => !a.read).length);
@@ -73,6 +74,7 @@ export default function Profile() {
         ) : (
           <ListItem icon="business-outline" title={t('profile.clinic')} subtitle={me.clinic ?? '—'} onPress={() => router.push('/profile/edit')} color="#B45309" />
         )}
+        {me.role === 'breeder' && <ListItem icon="medkit-outline" title={t('vets.mine')} subtitle={vets.join(', ') || t('vets.none')} onPress={() => router.push('/vets')} color="#059669" />}
         <ListItem icon="hardware-chip-outline" title={t('profile.devices')} subtitle={t('profile.devicesSub', { n: devices })} onPress={() => router.push('/devices')} color="#2563EB" />
         <ListItem icon="time-outline" title={t('profile.activity')} onPress={() => router.push('/profile/activity')} color="#64748B" last />
       </Group>

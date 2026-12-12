@@ -1,3 +1,5 @@
+import { SendButton } from '@/components/SendSheet';
+import { photoText } from '@/services/send';
 import React, { useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ActivityIndicator, Image as RNImage, Pressable, ScrollView, View, type LayoutChangeEvent, PanResponder } from 'react-native';
@@ -267,7 +269,8 @@ function ResultView({ result, onClose }: { result: CvResult; onClose: () => void
         </Card>
       ))}
       <Notice tone="warning" icon="shield-half-outline" text={t('ai.disclaimer')} style={{ marginTop: 14 }} />
-      <Button title={t('cam.newCapture')} icon="camera" onPress={onClose} style={{ marginTop: 14 }} />
+      <SendButton variant="primary" content={() => ({ title: t('cam.result'), text: photoText(result, animal, t, fmt), image: result.kind === 'photo' ? result.uri : undefined, animalId: animal?.id })} style={{ marginTop: 14 }} />
+      <Button title={t('cam.newCapture')} icon="camera" variant="secondary" onPress={onClose} style={{ marginTop: 8 }} />
       {animal && <Button title={t('cam.askAssistant')} variant="outline" icon="chatbubble-ellipses-outline" onPress={() => router.push({ pathname: '/assistant', params: { id: animal.id } })} style={{ marginTop: 8 }} />}
     </Screen>
   );

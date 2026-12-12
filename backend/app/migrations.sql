@@ -39,3 +39,11 @@ ALTER TABLE animals DROP CONSTRAINT IF EXISTS animals_device_id_key;
 ALTER TABLE animals DROP CONSTRAINT IF EXISTS animals_tag_key;
 CREATE UNIQUE INDEX IF NOT EXISTS animals_farm_tag ON animals (farm_id, tag);
 CREATE INDEX IF NOT EXISTS animals_device ON animals (device_id);
+
+-- what a breeder shares with their vets: full animal file, alerts raised by the app, farm-level alerts (fire, theft)
+ALTER TABLE animals ADD COLUMN IF NOT EXISTS doc JSONB;
+ALTER TABLE animals ADD COLUMN IF NOT EXISTS doc_by TEXT;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS farm_id TEXT REFERENCES farms(id) ON DELETE CASCADE;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS photo TEXT;
+CREATE INDEX IF NOT EXISTS alerts_farm_ts ON alerts (farm_id, ts DESC);
+CREATE INDEX IF NOT EXISTS messages_thread_ts ON messages (thread_id, created_at DESC);

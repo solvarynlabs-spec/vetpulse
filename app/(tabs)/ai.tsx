@@ -20,6 +20,7 @@ import { photoSource } from '@/data/photos';
 import { exportPdf, html, reportShell } from '@/services/pdf';
 import type { Animal } from '@/types';
 import { contactVet } from '@/services/contact';
+import { SendButton } from '@/components/SendSheet';
 
 const ICON: Record<Finding['type'], keyof typeof Ionicons.glyphMap> = { temperature: 'thermometer', cardiac: 'heart', gait: 'footsteps', activity: 'walk', behavior: 'eye', ecg: 'pulse', multivariate: 'git-network' };
 
@@ -254,6 +255,10 @@ function AnimalAnalysis({ animal, analysis, onBack, server }: { animal: Animal; 
         );
       })}
       {me?.role !== 'vet' && <Button title={t('ai.contactVet')} icon="medkit" variant="danger" onPress={() => contactVet(router, animal)} style={{ marginTop: 6 }} />}
+      <SendButton content={() => ({
+        title: `${t('tab.ai')} — ${animal.name}`, animalId: animal.id, farmId: animal.farmId, onPdf: report,
+        text: [`🐾 ${animal.name} (${animal.tag}) — ${t(`level.${analysis.overallLevel}`)}`, ...analysis.findings.filter((f) => f.level !== 'normal').map((f) => `${f.level === 'critical' ? '🔴' : '🟠'} ${t(f.titleKey)} : ${f.explanation}`), t('ai.disclaimer'), '— VetPulse'].join('\n'),
+      })} style={{ marginTop: 10 }} />
       <Button title={t('ai.generateReport')} icon="document-text-outline" variant="outline" onPress={report} style={{ marginTop: 10 }} />
       <Notice tone="info" text={t('ai.engineNote')} style={{ marginTop: 14 }} />
     </View>

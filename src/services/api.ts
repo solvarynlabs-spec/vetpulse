@@ -2,6 +2,7 @@
 // the app reads them back with plain GET requests.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '@/store';
+import { withSmallPhoto } from './photo';
 import type { Reading } from '@/types';
 
 let token: string | null = null;
@@ -38,18 +39,28 @@ export async function health(): Promise<boolean> {
   try { await api('/health', { timeoutMs: 3000 }); return true; } catch { return false; }
 }
 
+let flushing: Promise<number> | undefined;
 /** Push offline changes queued while the farm had no connectivity. */
-export async function flushQueue(): Promise<number> {
-  const s = useApp.getState();
-  if (s.syncQueue.length === 0) return 0;
+export function flushQueue(): Promise<number> {
+  flushing ??= flush().finally(() => { flushing = undefined; }); // never twice at once: each change is sent once, in order
+  return flushing;
+}
+
+async function flush(): Promise<number> {
+  const me = useApp.getState().userId;
+  const ops = useApp.getState().syncQueue.filter((op) => !op.by || op.by === me); // another account of this phone sends its own
   let done = 0;
-  for (const op of s.syncQueue) {
+  for (const op of ops) {
     try {
-      await api(op.path, { method: op.method, json: op.body });
+      await api(op.path, { method: op.method, json: await withSmallPhoto(op.body) });
       done++;
-    } catch { break; }
+    } catch (e) {
+      const code = Number(/HTTP (\d+)/.exec(String(e))?.[1] ?? 0);
+      // refused for good (bad or forbidden): dropped, or it would block everything that follows. Otherwise: tried again later
+      if (code < 400 || code >= 500 || [401, 408, 429].includes(code)) break;
+    }
+    useApp.setState({ syncQueue: useApp.getState().syncQueue.filter((x) => x.id !== op.id) });
   }
-  if (done) useApp.setState({ syncQueue: useApp.getState().syncQueue.slice(done) });
   return done;
 }
 

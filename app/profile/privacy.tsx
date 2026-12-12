@@ -34,7 +34,7 @@ export default function Privacy() {
       </Group>
       <SectionTitle title={t('privacy.sharing')} />
       <Group>
-        <ListItem icon="medkit-outline" title={t('privacy.shareVet')} subtitle={t('privacy.shareVetSub')} right={<Toggle value={s.privacy.shareWithVet} onChange={(v) => setP({ shareWithVet: v })} />} />
+        <ListItem icon="medkit-outline" title={t('privacy.shareVet')} subtitle={t('privacy.shareVetSub')} onPress={() => router.push('/vets')} />
         <ListItem icon="chatbubble-ellipses-outline" title={t('privacy.assistant')} subtitle={t('privacy.assistantSub')} right={<Toggle value={s.privacy.assistantAccess} onChange={(v) => setP({ assistantAccess: v })} />} />
         <ListItem icon="analytics-outline" title={t('privacy.analytics')} subtitle={t('privacy.analyticsSub')} right={<Toggle value={s.privacy.analytics} onChange={(v) => setP({ analytics: v })} />} last />
       </Group>

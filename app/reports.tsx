@@ -4,6 +4,7 @@ import { Platform, Share } from 'react-native';
 import { Button, Card, Header, Notice, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { BarChart, LineChart } from '@/components/charts';
 import { useHerdStats } from '@/components/herd';
+import { SendButton } from '@/components/SendSheet';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { thresholdsFor, useApp, useLive } from '@/store';
@@ -79,6 +80,9 @@ export default function Reports() {
     }
     useApp.getState().log(`export:${name}`);
   };
+  const summary = () => [
+    `📋 ${t('rep.title')} — ${fmt.date(Date.now())}`, `${t('home.animals')} : ${total}`, `🟢 ${t('home.healthy')} : ${healthy}`, `🟠 ${t('home.watch')} : ${watch}`, `🔴 ${t('home.critical')} : ${critical}`,
+    ...animals.filter((a) => levels[a.id] !== 'normal').slice(0, 15).map((a) => `${levels[a.id] === 'critical' ? '🔴' : '🟠'} ${a.name} (${a.tag})`), '— VetPulse'].join('\n');
   const exportReport = () => {
     const lv = (l: 'normal' | 'watch' | 'critical') => html.badge(l, t(`level.${l}`));
     const body = `<h2>${t('rep.summary')}</h2>${html.kpis([
@@ -121,6 +125,7 @@ export default function Reports() {
         <Button title="Excel" icon="grid-outline" variant="secondary" onPress={() => exportCsv(true)} style={{ flex: 1 }} />
         <Button title="CSV" icon="code-download-outline" variant="outline" onPress={() => exportCsv(false)} style={{ flex: 1 }} />
       </Row>
+      <SendButton content={() => ({ title: t('rep.title'), text: summary(), onPdf: exportReport })} style={{ marginTop: 10 }} />
       <T v="caption" style={{ marginTop: 10 }}>{t('rep.exportNote')}</T>
 
       <SectionTitle title={t('cert.section')} />

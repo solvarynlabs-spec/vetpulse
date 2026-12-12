@@ -21,7 +21,7 @@ function myFarms(): Farm[] {
   const s = useApp.getState();
   const me = s.users.find((u) => u.id === s.userId);
   if (!me) return [];
-  return me.role === 'vet' ? s.farms : s.farms.filter((f) => me.farmIds.includes(f.id));
+  return me.role === 'vet' ? [] : s.farms.filter((f) => me.farmIds.includes(f.id)); // a vet receives the breeder's alerts
 }
 
 function animalAlert(a: Animal, farm: Farm, param: 'estrus' | 'calving' | 'vaccine', level: 'watch' | 'critical' | 'normal', message: string, evidence: string, action: string, value = '—') {

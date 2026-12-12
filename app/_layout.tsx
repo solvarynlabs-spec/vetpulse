@@ -18,6 +18,7 @@ import { applyDirection } from '@/i18n';
 import { useTelemetryEngine } from '@/services/engine';
 import { useStationLinks } from '@/services/station';
 import { usePeriodicChecks } from '@/services/checks';
+import { useSharing } from '@/services/share';
 import { initNotifications } from '@/services/notify';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -30,6 +31,7 @@ function Shell() {
   useTelemetryEngine(hydrated && !!userId);
   useStationLinks(hydrated && !!userId);
   usePeriodicChecks(hydrated && !!userId);
+  useSharing(hydrated ? userId : undefined);
 
   const router = useRouter();
   const [splash, setSplash] = useState(true);

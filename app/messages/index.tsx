@@ -5,7 +5,8 @@ import { useRouter } from 'expo-router';
 import { Avatar, EmptyState, Header, Row, Screen, SectionTitle, T, haptic } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
-import { useApp, useCurrentUser, uid } from '@/store';
+import { useApp, useCurrentUser } from '@/store';
+import { openThread } from '@/services/share';
 
 export default function Messages() {
   const router = useRouter();
@@ -15,14 +16,12 @@ export default function Messages() {
   const threads = useApp(useShallow((s) => s.threads.filter((x) => me && x.members.includes(me.id))));
   const messages = useApp((s) => s.messages);
   const users = useApp((s) => s.users);
-  const upsertThread = useApp((s) => s.upsertThread);
   if (!me) return null;
   const contacts = users.filter((u) => u.id !== me.id && u.role !== me.role && !threads.some((th) => th.members.includes(u.id)));
 
   const open = (otherId: string) => {
     const other = users.find((u) => u.id === otherId)!;
-    const th = { id: uid('th'), members: [me.id, otherId], title: other.name };
-    upsertThread(th);
+    const th = openThread(other);
     haptic.tap();
     router.push(`/messages/${th.id}`);
   };
@@ -30,7 +29,7 @@ export default function Messages() {
   return (
     <Screen>
       <Header title={t('msg.title')} subtitle={t('msg.secure')} />
-      {threads.length === 0 && <EmptyState icon="chatbubbles-outline" title={t('msg.empty')} />}
+      {threads.length === 0 && <EmptyState icon="chatbubbles-outline" title={t('msg.empty')} {...(me.role === 'breeder' && !contacts.length ? { action: t('send.chooseVet'), onAction: () => router.push('/vets') } : {})} />}
       {threads.map((th) => {
         const other = users.find((u) => th.members.includes(u.id) && u.id !== me.id);
         const last = messages.filter((m) => m.threadId === th.id).slice(-1)[0];

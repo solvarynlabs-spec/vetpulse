@@ -231,7 +231,9 @@ function watch(deviceId: string) {
 /** Keeps every station of the account connected while the app is open. */
 export function useStationLinks(enabled: boolean) {
   // string key: restarts only when a station is added, removed, moved to another address or paired
-  const key = useApp((s) => s.devices.filter((d) => isStation(d) && (d.ip || d.cloud)).map((d) => `${d.id}|${d.cloud ?? d.ip}|${d.animalId ?? ''}`).join(','));
+  // a vet follows many farms: 5 stations live at most, the others every few seconds through the server
+  const vet = useApp((s) => s.users.find((u) => u.id === s.userId)?.role === 'vet');
+  const key = useApp((s) => s.devices.filter((d) => isStation(d) && (d.ip || d.cloud)).slice(0, vet ? 5 : undefined).map((d) => `${d.id}|${d.cloud ?? d.ip}|${d.animalId ?? ''}`).join(','));
   useEffect(() => {
     if (!enabled || !key) return;
     const stops = key.split(',').map((x) => watch(x.split('|')[0]));

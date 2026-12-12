@@ -17,6 +17,8 @@ import { useI18n } from '@/i18n';
 import { useApp, uid } from '@/store';
 import { photoSource } from '@/data/photos';
 import { exportPdf, html, reportShell } from '@/services/pdf';
+import { animalText } from '@/services/send';
+import { SendSheet, type SendContent } from '@/components/SendSheet';
 import type { Animal } from '@/types';
 
 type Tab = 'profile' | 'health' | 'repro' | 'device';
@@ -44,6 +46,7 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
   const { latest, level, device, th } = useAnimalStatus(a);
   const [form, setForm] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string>();
+  const [sending, setSending] = useState<SendContent | null>(null);
   const f = (k: string) => (v: string) => setForm({ ...form, [k]: v });
   const open = (s: typeof sheet) => { setForm({}); setErr(undefined); setSheet(s); };
 
@@ -89,6 +92,8 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
     exportPdf(reportShell(`${t('animal.record')} — ${a.name}`, body, { rtl: isRTL, footer: PDF_FOOTER, subtitle: a.tag }), `${a.name}.pdf`);
   };
 
+  const send = () => setSending({ title: `${t('animal.record')} — ${a.name}`, text: animalText(a, latest, th, farm, ageLabel(a.birthDate, t), t, fmt, wil), image: a.photo, animalId: a.id, farmId: a.farmId, onPdf: pdf });
+
   const qrValue = `VETPULSE:${a.id}:${a.tag}`;
 
   return (
@@ -116,6 +121,7 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
         </View>
 
         <View style={{ paddingHorizontal: 18, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+          <SendSheet content={sending} onClose={() => setSending(null)} />
           {/* live strip */}
           <Card style={{ marginTop: -2, marginBottom: 14 }} pad={14} onPress={() => router.push({ pathname: '/(tabs)/monitoring', params: { id: a.id } })}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -140,6 +146,7 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
           </Card>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginBottom: 14 }}>
+            <Chip icon="send" label={t('send.title')} onPress={send} />
             <Chip icon="sparkles-outline" label={t('animal.aiAnalysis')} onPress={() => router.push({ pathname: '/(tabs)/ai', params: { id: a.id } })} />
             <Chip icon="navigate-outline" label={t('animal.locate')} onPress={() => router.push({ pathname: '/map', params: { focus: a.id } })} />
             <Chip icon="chatbubble-ellipses-outline" label={t('quick.assistant')} onPress={() => router.push({ pathname: '/assistant', params: { id: a.id } })} />
