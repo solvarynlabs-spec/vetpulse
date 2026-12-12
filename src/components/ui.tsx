@@ -187,13 +187,16 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
     night: { bg: '#0F172A', fg: '#fff', bd: '#0F172A' },
   }[variant];
   const { isRTL } = useI18n();
+  const eyes = useContext(VetEyesCtx);
   const round = p.cinema && variant === 'primary' && !small; // pill ending in a round arrow
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
       disabled={disabled || loading}
-      onPress={() => { haptic.tap(); onPress?.(); }}
+      onHoverIn={() => eyes?.point('vet.go')}
+      onHoverOut={() => eyes?.point()}
+      onPress={() => { haptic.tap(); eyes?.point(); onPress?.(); }}
       style={({ pressed }) => [
         {
           height: small ? 40 : p.cinema ? 60 : 52, paddingHorizontal: small ? 14 : round ? 7 : 20, borderRadius: p.cinema ? 30 : small ? 12 : 16, backgroundColor: map.bg, borderWidth: 1, borderColor: map.bd,

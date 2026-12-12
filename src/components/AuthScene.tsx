@@ -52,19 +52,22 @@ export function AuthScene({ title, glow, subtitle, hello, error, back, step, chi
   const pwd = useRef(false); // in a password field
   const [field, setField] = useState<string>();
   const [reply, setReply] = useState<Reply>(); // answer to what is being typed
+  const [pointed, setPointed] = useState<string>(); // button under the mouse
   const pause = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [name, setName] = useState('');
   const [fixed, setFixed] = useState<string>(); // the error already being corrected
   const rtl = lang === 'ar';
-  const wide = width >= 900;
+  const wide = width >= 760;
 
   const eyes = useMemo<VetEyes>(() => {
     // the caret goes from one side of the field to the other: the eyes follow it
     const at = (text: string) => { const x = -0.75 + Math.min(1, text.length / 26) * 1.5; return wide ? (rtl ? 0.75 - x * 0.25 : 0.75 + x * 0.25) : rtl ? -x : x; };
+    const down = wide ? 0.5 : 1;
     return {
-      focus: (f, secure, text, coach) => { clearTimeout(pause.current); fieldNow.current = f; setField(f); setReply(coach ? coach(text) : replyTo(f, text)); pwd.current = secure; vet.current?.send(secure ? { look: 0, hide: true } : { look: at(text), hide: false }); },
+      point: setPointed,
+      focus: (f, secure, text, coach) => { clearTimeout(pause.current); fieldNow.current = f; setField(f); setReply(coach ? coach(text) : replyTo(f, text)); pwd.current = secure; vet.current?.send(secure ? { look: 0, hide: true } : { look: at(text), down, hide: false }); },
       type: (text, coach) => {
-        if (!pwd.current) vet.current?.send({ look: at(text) });
+        if (!pwd.current) vet.current?.send({ look: at(text), down });
         // the vet reads, then answers when the writing stops for a moment
         clearTimeout(pause.current);
         pause.current = setTimeout(() => setReply(coach ? coach(text) : replyTo(fieldNow.current, text)), 550);
@@ -80,7 +83,7 @@ export function AuthScene({ title, glow, subtitle, hello, error, back, step, chi
   const greet = useCallback(() => vet.current?.send({ wave: true }), []);
   const focusAndForgive: VetEyes = { ...eyes, focus: (...a) => { setFixed(error); eyes.focus(...a); } };
 
-  const say = error && error !== fixed ? error : reply ? t(reply.key, reply.vars) : name.length > 1 ? t('vet.nice', { name }) : hello;
+  const say = pointed ? t(pointed) : error && error !== fixed ? error : reply ? t(reply.key, reply.vars) : name.length > 1 ? t('vet.nice', { name }) : hello;
 
   // when the keyboard takes half of the screen, the vet gets smaller but the whole face stays in view
   const free = useFreeHeight(height);

@@ -1087,5 +1087,7 @@ const en: Record<string, string> = {
   'vet.pwdOther': "Not quite the same…",
   'land.film1': "VetPulse",
   'land.film2': "on video",
+  'vet.google': "Would you rather use Google?",
+  'vet.go': "Shall we go?",
 };
 export default en;

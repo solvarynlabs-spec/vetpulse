@@ -1087,5 +1087,7 @@ const ar: Record<string, string> = {
   'vet.pwdOther': "ليست نفسها تمامًا…",
   'land.film1': "VetPulse",
   'land.film2': "بالفيديو",
+  'vet.google': "هل تفضل Google؟",
+  'vet.go': "هل ننطلق؟",
 };
 export default ar;

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import * as Google from 'expo-auth-session/providers/google';
 import Svg, { Path } from 'react-native-svg';
 import { Row, T, haptic } from '@/components/ui';
+import { VetEyesCtx } from '@/components/vet/context';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { GOOGLE_IDS, googleConfigured, signInWithGoogle } from '@/services/google';
@@ -23,9 +24,12 @@ function Face({ onPress, loading }: { onPress: () => void; loading?: boolean }) 
   const p = useTheme();
   const { t } = useI18n();
   const [pressed, setPressed] = useState(false);
+  const eyes = useContext(VetEyesCtx);
   return (
     <Pressable
       onPress={onPress}
+      onHoverIn={() => eyes?.point('vet.google')}
+      onHoverOut={() => eyes?.point()}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       accessibilityRole="button"
