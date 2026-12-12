@@ -13,7 +13,7 @@ services:
         generateValue: true
       - key: VP_DEV
         value: "0"
-      - key: GROQ_API_KEY      # optional, typed in Render: VetAssistant
+      - key: MOONSHOT_API_KEY  # Kimi, typed in Render: VetAssistant
         sync: false
 databases:
   - name: vetpulse-db
