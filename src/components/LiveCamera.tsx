@@ -9,6 +9,7 @@ import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { VisionHost } from '@/services/vision/VisionHost';
 import { detect, getVisionStatus, onVisionStatus, type RawDetection, type VisionStatus } from '@/services/vision/bridge';
+import { toDataUrl } from '@/services/cv';
 import type { Animal } from '@/types';
 import { className } from '@/components/CvOverlay';
 
@@ -36,7 +37,7 @@ export function LiveCameraCard({ animal }: { animal: Animal }) {
     try {
       const pic = await cam.current.takePictureAsync({ quality: 0.5, base64: true, skipProcessing: true });
       if (!pic?.base64) throw new Error('no-frame');
-      const r = await detect(`data:image/jpeg;base64,${pic.base64}`, 'photo');
+      const r = await detect(await toDataUrl(pic.uri, 'photo', pic.base64), 'photo');
       const d = (r.detections ?? []).filter((x) => x.score >= 0.4);
       setBoxes(d);
       const stock = d.filter((x) => LIVESTOCK.includes(x.label));

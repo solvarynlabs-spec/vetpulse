@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     firebase_credentials: str | None = None   # path to service-account JSON for FCM
     groq_api_key: str | None = Field(default=None, validation_alias="GROQ_API_KEY")
     groq_model: str = "llama-3.3-70b-versatile"
+    groq_vision_model: str = "qwen/qwen3.8-27b"  # reads photos
     # Kimi (Moonshot AI, OpenAI-compatible) — tried first when its key is set, Groq is the fallback
     moonshot_api_key: str | None = Field(default=None, validation_alias="MOONSHOT_API_KEY")
     # Google sign-in: OAuth client IDs (comma-separated) whose ID tokens are accepted

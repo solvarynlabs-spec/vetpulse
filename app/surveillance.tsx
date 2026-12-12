@@ -14,6 +14,7 @@ import { useApp, useCurrentUser } from '@/store';
 import { VisionHost } from '@/services/vision/VisionHost';
 import { detect, getVisionStatus, onVisionStatus, type RawDetection, type VisionResult, type VisionStatus } from '@/services/vision/bridge';
 import { toDataUrl } from '@/services/cv';
+import { isStation, stationPhoto, useStations } from '@/services/station';
 import { assessFrame, raiseFrameAlerts, type FrameAssessment } from '@/services/fire';
 import { NearestPolice } from '@/components/NearestPolice';
 
@@ -45,6 +46,12 @@ export default function Surveillance() {
   const ratios = useRef<number[]>([]);
   const cam = useRef<CameraView>(null);
   useEffect(() => onVisionStatus(setVision), []);
+  const station = useApp((s) => s.devices.find(isStation));
+  const stationLive = useStations((s) => (station ? s.live[station.id] : undefined));
+  const [source, setSource] = useState<'station' | 'phone'>(station ? 'station' : 'phone');
+  const onStation = source === 'station' && !!station;
+  const photoKey = stationLive?.online ? stationLive.photoN ?? stationLive.json?.id : undefined;
+  const lastKey = useRef<number | undefined>(undefined);
 
   const run = async (src: string, img?: string, fromLive = false) => {
     if (!farm) return;
@@ -64,15 +71,28 @@ export default function Surveillance() {
     setBusy(true);
     try {
       const pic = await cam.current.takePictureAsync({ quality: 0.5, base64: true, skipProcessing: true });
-      if (pic?.base64) await run(`data:image/jpeg;base64,${pic.base64}`, undefined, true);
+      if (pic?.base64) await run(await toDataUrl(pic.uri, 'photo', pic.base64), undefined, true);
     } catch { /* model loading / camera busy: next tick */ } finally { setBusy(false); }
   };
 
   useEffect(() => {
-    if (!live || !watching) return;
+    if (!live || !watching || onStation) return;
     const id = setInterval(snap, 3000);
     return () => clearInterval(id);
-  }, [live, watching, farmId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [live, watching, farmId, onStation]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the station's camera: every new photo it sends is analysed
+  useEffect(() => {
+    if (!onStation || !live || !watching || vision !== 'ready' || busy || photoKey === undefined || photoKey === lastKey.current || !station) return;
+    lastKey.current = photoKey;
+    (async () => {
+      setBusy(true);
+      try {
+        const uri = await stationPhoto(station, stationLive);
+        if (uri) await run(uri, uri); // photos seconds apart: each one is judged on its own
+      } catch { /* unreadable photo: wait for the next one */ } finally { setBusy(false); }
+    })();
+  }, [onStation, live, watching, vision, busy, photoKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const testAsset = async (mod: number) => {
     setBusy(true);
@@ -111,17 +131,22 @@ export default function Surveillance() {
         <T v="caption" style={{ flex: 1 }}>{t(`fire.model.${vision}`)}</T>
       </Row>
 
+      {!!station && (
+        <Row gap={8} style={{ marginBottom: 12 }}>
+          {(['station', 'phone'] as const).map((x) => <Chip key={x} label={t(x === 'station' ? 'cam.srcStation' : 'cam.srcPhone')} active={source === x} onPress={() => { setLive(false); setResult(null); ratios.current = []; lastKey.current = undefined; setSource(x); }} />)}
+        </Row>
+      )}
       {/* viewer: live camera or analysed photo */}
       <View onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-        style={{ height: 420, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B1220', borderWidth: fire ? 3 : 0, borderColor: '#EF4444' }}>
-        {live && perm?.granted ? (
+        style={{ ...(onStation ? { aspectRatio: 4 / 3 } : { height: 420 }), borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B1220', borderWidth: fire ? 3 : 0, borderColor: '#EF4444' }}>
+        {live && !onStation && perm?.granted ? (
           <CameraView ref={cam} style={{ flex: 1 }} facing="back" />
         ) : result?.img ? (
-          <Image source={{ uri: result.img }} style={{ flex: 1 }} contentFit="cover" />
+          <Image source={{ uri: result.img }} style={{ flex: 1 }} contentFit={onStation ? 'fill' : 'cover'} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }}>
             <Ionicons name="flame-outline" size={46} color="#FB923C" />
-            <T v="bodyStrong" color="#fff" center>{t('fire.empty')}</T>
+            <T v="bodyStrong" color="#fff" center>{t(onStation && live ? 'cam.waitPhoto' : 'fire.empty')}</T>
             <T v="caption" color="rgba(255,255,255,0.6)" center>{t('fire.emptySub')}</T>
           </View>
         )}
@@ -169,7 +194,7 @@ export default function Surveillance() {
         {live ? (
           <Button small variant="outline" icon="stop-circle-outline" title={t('fire.stopCam')} onPress={() => { setLive(false); ratios.current = []; }} style={{ flex: 1 }} />
         ) : (
-          <Button small icon="videocam" title={t('fire.startCam')} onPress={async () => { if (!perm?.granted) { const r = await requestPerm(); if (!r.granted) return; } setResult(null); setLive(true); }} style={{ flex: 1 }} />
+          <Button small icon="videocam" title={t('fire.startCam')} onPress={async () => { if (!onStation && !perm?.granted) { const r = await requestPerm(); if (!r.granted) return; } setResult(null); setLive(true); }} style={{ flex: 1 }} />
         )}
         <Button small variant="outline" icon="image-outline" title={t('fire.pickPhoto')} onPress={pick} loading={busy && !live} disabled={vision !== 'ready'} style={{ flex: 1 }} />
       </Row>
@@ -178,7 +203,7 @@ export default function Surveillance() {
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <T v="bodyStrong">{t('fire.auto')}</T>
-              <T v="caption">{t('fire.autoSub')}</T>
+              <T v="caption">{t(onStation ? 'cam.autoStation' : 'fire.autoSub')}</T>
             </View>
             <Toggle value={watching} onChange={setWatching} />
           </Row>

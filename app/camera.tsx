@@ -7,13 +7,14 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { Ionicons } from '@/components/icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, EmptyState, IconBtn, LevelPill, Notice, Row, Screen, Segmented, T, haptic } from '@/components/ui';
+import { Button, Card, EmptyState, IconBtn, LevelPill, Notice, Pill, Row, Screen, SectionTitle, Segmented, T, haptic } from '@/components/ui';
 import { AnimalPicker } from '@/components/animal';
 import { CvOverlay } from '@/components/CvOverlay';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
-import { useApp } from '@/store';
-import { analyzeImage, visionErrorKey } from '@/services/cv';
+import { uid, useApp } from '@/store';
+import { analyzeImage, examineHealth, visionErrorKey } from '@/services/cv';
+import { declareFire } from '@/services/fire';
 import { isStation, photoUrl, stationPhoto, useStations } from '@/services/station';
 import { VisionHost } from '@/services/vision/VisionHost';
 import { getVisionStatus, onVisionStatus, type VisionStatus } from '@/services/vision/bridge';
@@ -76,7 +77,7 @@ function Capture({ animalId, setAnimalId, onResult, onTab }: { animalId?: string
   const station = useApp((s) => s.devices.find((d) => isStation(d) && d.id === animal?.deviceId) ?? s.devices.find(isStation));
   const live = useStations((s) => (station ? s.live[station.id] : undefined));
   const [source, setSource] = useState<'station' | 'phone'>(station ? 'station' : 'phone');
-  const onStation = source === 'station' && !!station;
+  const onStation = source === 'station';
   const camera = live?.json?.camera;
   const stationUri = live?.photo ?? (station?.ip && !station.cloud && live?.json && camera?.image_bytes ? photoUrl(station.ip, live.json) : undefined);
   const analyzeStation = async () => {
@@ -86,17 +87,29 @@ function Capture({ animalId, setAnimalId, onResult, onTab }: { animalId?: string
       const uri = await stationPhoto(station, live);
       if (!uri) return setErr(t('st.noPhoto'));
       const size = await new Promise<{ w: number; h: number }>((ok, no) => RNImage.getSize(uri, (w, h) => ok({ w, h }), no));
-      await analyze(uri, size.w, size.h, 'photo');
+      await analyze(uri, size.w, size.h, 'photo', undefined, true);
     } catch { setErr(t('cam.stationUnreadable')); }
   };
 
   const [vision, setVision] = useState<VisionStatus>(getVisionStatus());
   React.useEffect(() => onVisionStatus(setVision), []);
-  const analyze = async (uri: string, w: number, h: number, kind: 'photo' | 'video', base64?: string) => {
+  const analyze = async (uri: string, w: number, h: number, kind: 'photo' | 'video', base64?: string, justTaken = false) => {
     setBusy(true);
     setErr(undefined);
     try {
-      const r = await analyzeImage(uri, w, h, kind, animal, base64);
+      // the two examinations are independent: one may work without the other
+      const [seen, health] = await Promise.allSettled([analyzeImage(uri, w, h, kind, animal, base64), kind === 'photo' ? examineHealth(uri, animal, base64) : Promise.resolve(null)]);
+      if (seen.status === 'rejected' && (health.status === 'rejected' || !health.value)) throw seen.reason;
+      const r: CvResult = {
+        ...(seen.status === 'fulfilled' ? seen.value : { id: uid('cv'), animalId: animal?.id, date: new Date().toISOString(), uri, kind, width: w, height: h, model: '', detections: [], keypoints: [], findings: [] }),
+        health: health.status === 'fulfilled' ? health.value : null,
+        healthError: health.status === 'rejected' ? (health.reason as Error).message : undefined,
+      };
+      const st = useApp.getState();
+      const farm = st.farms.find((f) => f.id === animal?.farmId) ?? st.farms[0];
+      // a photo from the gallery may be old: it never raises an alert
+      const fire = justTaken && r.dangers?.find((d) => d.fireScore != null);
+      if (fire && farm) declareFire(farm, farm.lat, farm.lng, 'camera', fire.fireScore ?? 0);
       addCv(r);
       useApp.getState().log(`cv:${animal?.name ?? '-'}`);
       haptic.success();
@@ -109,7 +122,7 @@ function Capture({ animalId, setAnimalId, onResult, onTab }: { animalId?: string
     if (mode === 'picture') {
       haptic.impact();
       const pic = await cam.current?.takePictureAsync({ quality: 0.7, base64: true });
-      if (pic) analyze(pic.uri, pic.width, pic.height, 'photo', pic.base64 ?? undefined);
+      if (pic) analyze(pic.uri, pic.width, pic.height, 'photo', pic.base64 ?? undefined, true);
       return;
     }
     if (recording) { cam.current?.stopRecording(); return; }
@@ -117,7 +130,7 @@ function Capture({ animalId, setAnimalId, onResult, onTab }: { animalId?: string
     setRecording(true);
     try {
       const v = await cam.current?.recordAsync({ maxDuration: 15 });
-      if (v?.uri) analyze(v.uri, 1280, 720, 'video');
+      if (v?.uri) analyze(v.uri, 1280, 720, 'video', undefined, true);
     } catch { setErr(t('cam.videoUnsupported')); } finally { setRecording(false); }
   };
 
@@ -136,7 +149,7 @@ function Capture({ animalId, setAnimalId, onResult, onTab }: { animalId?: string
         <View style={{ flex: 1, justifyContent: 'center' }}>
           {stationUri
             ? <Image source={{ uri: stationUri }} style={{ width: '100%', aspectRatio: 4 / 3 }} contentFit="contain" cachePolicy="none" accessibilityLabel={t('st.camera')} />
-            : <View style={{ alignItems: 'center', gap: 12, padding: 30 }}><Ionicons name="camera-outline" size={56} color="#fff" /><T v="small" color="#fff" center>{t('st.noPhoto')}</T></View>}
+            : <View style={{ alignItems: 'center', gap: 12, padding: 30 }}><Ionicons name="camera-outline" size={56} color="#fff" /><T v="small" color="#fff" center>{t(station ? 'st.noPhoto' : 'cam.noStation')}</T>{!station && <Button title={t('cam.addStation')} icon="add" full={false} onPress={() => router.push('/devices')} />}</View>}
           {!!stationUri && !!camera && (
             <T v="caption" color={live?.online && camera.status === 'ok' ? '#fff' : '#FBBF24'} center style={{ marginTop: 10 }}>
               {live?.online ? t(camera.status === 'ok' ? 'st.photoAge' : 'st.photoStale', { s: camera.image_age_s }) : t('cam.stationOffline')} · {(camera.image_bytes / 1024).toFixed(1)} Ko
@@ -182,7 +195,7 @@ function Capture({ animalId, setAnimalId, onResult, onTab }: { animalId?: string
 
       <SafeAreaView edges={['bottom']} style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
         {!!err && <Notice tone="danger" text={err} style={{ marginHorizontal: 16, marginBottom: 10 }} />}
-        {!!station && (
+        {(
           <Row style={{ justifyContent: 'center', gap: 6, marginBottom: 10 }}>
             {(['station', 'phone'] as const).map((x) => (
               <Pressable key={x} onPress={() => !recording && !busy && setSource(x)} accessibilityRole="button" accessibilityState={{ selected: source === x }} style={{ paddingHorizontal: 16, paddingVertical: 9, borderRadius: 99, backgroundColor: source === x ? '#10B981' : 'rgba(15,23,42,0.6)' }}>
@@ -200,7 +213,7 @@ function Capture({ animalId, setAnimalId, onResult, onTab }: { animalId?: string
         </Row>}
         <Row style={{ justifyContent: 'space-around', paddingBottom: 18, alignItems: 'center' }}>
           <IconBtn tone="glass" icon="images-outline" size={52} onPress={importMedia} label={t('cam.import')} />
-          <Pressable onPress={onStation ? analyzeStation : shoot} disabled={busy || (onStation ? !stationUri : !perm?.granted || vision !== 'ready')} accessibilityLabel={t(onStation ? 'cam.analyzeStation' : 'cam.shoot')} style={{ width: 82, height: 82, borderRadius: 41, borderWidth: 5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={onStation ? analyzeStation : shoot} disabled={busy || (onStation ? !stationUri : !perm?.granted || vision === 'loading')} accessibilityLabel={t(onStation ? 'cam.analyzeStation' : 'cam.shoot')} style={{ width: 82, height: 82, borderRadius: 41, borderWidth: 5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
             {busy ? <ActivityIndicator color="#fff" /> : onStation ? <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: stationUri ? '#10B981' : '#475569', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="scan-outline" size={28} color="#fff" /></View> : <View style={{ width: recording ? 30 : 64, height: recording ? 30 : 64, borderRadius: recording ? 8 : 32, backgroundColor: mode === 'video' ? '#EF4444' : '#fff' }} />}
           </Pressable>
           <IconBtn tone="glass" icon="time-outline" size={52} onPress={() => onTab('history')} label={t('cam.history')} />
@@ -233,6 +246,20 @@ function ResultView({ result, onClose }: { result: CvResult; onClose: () => void
           <T v="small" color="#fff" style={{ marginTop: 8 }}>{t('cam.videoAnalyzed')}</T>
         </Card>
       )}
+      {result.dangers && (
+        <>
+          <SectionTitle title={t('cam.dangers')} />
+          {[...result.dangers, ...(result.health?.dangers ?? []).map((d) => ({ title: d.what, detail: '', level: d.level }))].map((d, i) => (
+            <Card key={i} style={{ marginBottom: 8, borderLeftWidth: 5, borderLeftColor: d.level === 'critical' ? p.danger : p.warning }} pad={14}>
+              <Row><T v="bodyStrong" style={{ flex: 1 }}>{d.title}</T><LevelPill level={d.level} small /></Row>
+              {!!d.detail && <T v="small" style={{ marginTop: 4 }}>{d.detail}</T>}
+            </Card>
+          ))}
+          {!result.dangers.length && !result.health?.dangers.length && <Card pad={14}><Row gap={10}><Ionicons name="shield-checkmark" size={22} color={p.success} /><T v="body" style={{ flex: 1 }}>{t('fire.none')}</T></Row></Card>}
+        </>
+      )}
+      {result.kind === 'photo' && result.health !== undefined && <HealthView result={result} />}
+      {result.findings.length > 0 && <SectionTitle title={t('cam.details')} />}
       {result.findings.map((f) => (
         <Card key={f.title} style={{ marginTop: 10 }} pad={14}>
           <Row style={{ marginBottom: 6 }}><T v="title" style={{ flex: 1 }}>{f.title}</T><LevelPill level={f.level} small /></Row>
@@ -243,6 +270,49 @@ function ResultView({ result, onClose }: { result: CvResult; onClose: () => void
       <Button title={t('cam.newCapture')} icon="camera" onPress={onClose} style={{ marginTop: 14 }} />
       {animal && <Button title={t('cam.askAssistant')} variant="outline" icon="chatbubble-ellipses-outline" onPress={() => router.push({ pathname: '/assistant', params: { id: animal.id } })} style={{ marginTop: 8 }} />}
     </Screen>
+  );
+}
+
+function HealthView({ result }: { result: CvResult }) {
+  const p = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const h = result.health;
+  if (!h) return <><SectionTitle title={t('cam.h.title')} /><Notice tone="warning" icon="cloud-offline-outline" text={t(result.healthError ?? 'cam.h.off')} /></>;
+  if (!h.usable) return <><SectionTitle title={t('cam.h.title')} /><Notice tone="warning" icon="camera-outline" text={t(h.animal ? 'cam.h.closer' : 'cam.h.noAnimal')} /></>;
+  const color = h.level === 'critical' ? p.danger : h.level === 'watch' ? p.warning : p.success;
+  return (
+    <>
+      <SectionTitle title={t('cam.h.title')} />
+      <Card style={{ borderLeftWidth: 5, borderLeftColor: color }}>
+        <Row gap={10}>
+          <Ionicons name={h.signs.length ? 'medkit' : 'checkmark-circle'} size={24} color={color} />
+          <T v="bodyStrong" style={{ flex: 1 }}>{t(h.signs.length ? 'cam.h.signs' : 'cam.h.none')}</T>
+          {h.signs.length > 0 && <LevelPill level={h.level} small />}
+        </Row>
+        {!!h.summary && <T v="small" style={{ marginTop: 8 }}>{h.summary}</T>}
+        {h.signs.map((s, i) => <T key={i} v="small" style={{ marginTop: 8 }}><T v="bodyStrong" style={{ fontSize: 13 }}>{s.part ? `${s.part} : ` : ''}</T>{s.seen}</T>)}
+      </Card>
+      {h.possible.length > 0 && (
+        <Card style={{ marginTop: 10 }}>
+          <T v="bodyStrong">{t('cam.h.possible')}</T>
+          {h.possible.map((d, i) => (
+            <View key={i} style={{ marginTop: 10 }}>
+              <Row gap={8}><T v="bodyStrong" style={{ flex: 1 }}>{d.name}</T>{d.contagious && <Pill text={t('cam.h.contagious')} color="#DC2626" bg="#DC262615" small />}</Row>
+              <T v="small">{d.why}</T>
+            </View>
+          ))}
+        </Card>
+      )}
+      {h.advice.length > 0 && (
+        <Card style={{ marginTop: 10 }}>
+          <T v="bodyStrong">{t('cam.h.todo')}</T>
+          {h.advice.map((a, i) => <T key={i} v="small" style={{ marginTop: 6 }}>{`${i + 1}. ${a}`}</T>)}
+        </Card>
+      )}
+      <T v="caption" style={{ marginTop: 10 }}>{t('cam.h.limits')}</T>
+      {h.signs.length > 0 && <Button title={t('cam.h.vet')} icon="call-outline" onPress={() => router.push('/vets')} style={{ marginTop: 10 }} />}
+    </>
   );
 }
 

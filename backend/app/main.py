@@ -21,7 +21,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import assistant, mailer, ml, scales, stations, vision
+from . import assistant, mailer, ml, photo_health, scales, stations, vision
 from .core import SessionLocal, can_access_animal, check_password, current_user, get_db, hash_password, make_token, require_role, settings
 from .ingest import ingest, packet_to_reading
 from .sms import sms_audience
@@ -623,3 +623,19 @@ async def cv_analyze(file: UploadFile = File(...), animal_id: str | None = Form(
     if result is None:
         raise HTTPException(503, "no vision model loaded")  # the app then shows its labelled demo output
     return result
+
+
+@app.post("/cv/health")
+async def cv_health(file: UploadFile = File(...), lang: str = Form("fr"), species: str | None = Form(None), user=Depends(current_user)):
+    """Visible signs of disease on a photo: hypotheses for the veterinarian, never a diagnosis."""
+    data = await file.read(12_000_001)
+    if len(data) > 12_000_000:
+        raise HTTPException(413, "photo too big")
+    limit(f"photo:{user['sub']}", 30, 3600)  # paid or limited service behind
+    limit("photo:all", 400, 86400)
+    try:
+        return await photo_health.examine(data, lang, species if species in ("cattle", "sheep", "goat", "horse") else None)
+    except ValueError as e:
+        raise HTTPException(400, "not an image") from e
+    except photo_health.PhotoUnavailable as e:
+        raise HTTPException(503, str(e)) from e

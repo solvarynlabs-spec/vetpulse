@@ -171,6 +171,19 @@ export interface CvResult {
   detections: { label: string; score: number; box: [number, number, number, number] }[]; // normalized x,y,w,h
   keypoints: { name: string; x: number; y: number }[];
   findings: { title: string; detail: string; level: Level }[];
+  /** fire, smoke, intruder… seen on the image (undefined: analysis older than this feature) */
+  dangers?: { title: string; detail: string; level: Level; fireScore?: number }[];
+  /** visible signs of disease; null = not examined, see healthError */
+  health?: PhotoHealth | null;
+  healthError?: string;
+}
+
+export interface PhotoHealth {
+  animal: boolean; usable: boolean; level: Level; summary: string;
+  signs: { part: string; seen: string; level: Level }[];
+  possible: { name: string; why: string; contagious: boolean }[];
+  dangers: { what: string; level: Level }[];
+  advice: string[];
 }
 
 export interface ActivityLog { id: string; date: string; text: string }

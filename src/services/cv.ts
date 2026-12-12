@@ -4,19 +4,23 @@
 //     photo or in frames sampled from the video; image quality and animal movement are measured from pixels.
 // No simulated annotation is ever produced: if no model is available the analysis fails with a clear message.
 import { Platform } from 'react-native';
-import type { Animal, CvResult, Level } from '@/types';
+import type { Animal, CvResult, Level, PhotoHealth } from '@/types';
 import { useApp, uid } from '@/store';
 import { translate } from '@/i18n';
 import { getToken } from './api';
 import { tk } from './alerts';
-import { detect, type RawDetection } from './vision/bridge';
+import { detect, type FireResult, type RawDetection } from './vision/bridge';
+import { assessFrame, isFire, type FrameAssessment } from './fire';
 
 export const VISION_MODEL = 'COCO-SSD · TensorFlow.js (MobileNet v2)';
 const LIVESTOCK = ['cow', 'sheep', 'horse'];
 const SPECIES_CLASS: Record<string, string[]> = { cattle: ['cow'], sheep: ['sheep'], goat: ['sheep', 'cow', 'dog'], horse: ['horse'], other: LIVESTOCK };
 
+/** In a browser the camera already returns a data: URL in `base64`; on a phone it is the bare text. */
+const asDataUrl = (b64: string) => (b64.startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}`);
+
 export async function toDataUrl(uri: string, kind: 'photo' | 'video', base64?: string) {
-  if (base64) return `data:image/jpeg;base64,${base64}`;
+  if (base64) return asDataUrl(base64);
   if (uri.startsWith('data:')) return uri;
   if (Platform.OS === 'web') {
     const blob = await (await fetch(uri)).blob();
@@ -27,6 +31,44 @@ export async function toDataUrl(uri: string, kind: 'photo' | 'video', base64?: s
   return `data:${kind === 'video' ? 'video/mp4' : 'image/jpeg'};base64,${b64}`;
 }
 
+type T = (k: string, p?: Record<string, string | number>) => string;
+/** Fire, smoke, dog, and at night people and vehicles. */
+function dangersOf(t: T, a: FrameAssessment, fire?: FireResult | null): NonNullable<CvResult['dangers']> {
+  const out: NonNullable<CvResult['dangers']> = [];
+  if (a.fire && fire) out.push({ title: t('cv.f.fire'), detail: t('cv.f.fireD', { s: Math.round(fire.score * 100), a: (fire.ratio * 100).toFixed(1) }), level: 'critical', fireScore: fire.score });
+  else if (fire && !isFire(fire) && fire.smoke > 0.35 && fire.ratio > 0) out.push({ title: t('cv.f.smoke'), detail: t('cv.f.smokeD', { a: Math.round(fire.smoke * 100) }), level: 'watch' });
+  for (const h of a.hazards) out.push({ title: t(`fire.hazard.${h.kind}`), detail: `${t(`cv.class.${h.label}`)} · ${Math.round(h.score * 100)} %`, level: h.level });
+  return out;
+}
+
+async function photoForm(uri: string, name: string, type: string, base64?: string) {
+  const form = new FormData();
+  if (Platform.OS === 'web') form.append('file', await (await fetch(base64 ? asDataUrl(base64) : uri)).blob(), name); // a browser needs a real Blob
+  else if (uri.startsWith('data:')) { // photo of the station: React Native can only send a file
+    const { File, Paths } = require('expo-file-system');
+    const f = new File(Paths.cache, `station-${Date.now()}.jpg`);
+    f.write(Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (c) => c.charCodeAt(0)));
+    form.append('file', { uri: f.uri, name, type } as unknown as Blob);
+  } else form.append('file', { uri, name, type } as unknown as Blob);
+  return form;
+}
+
+/** Visible signs of disease (server). Throws an Error whose message is a cam.h.* key. */
+export async function examineHealth(uri: string, animal?: Animal, base64?: string): Promise<PhotoHealth> {
+  const s = useApp.getState();
+  const form = await photoForm(uri, 'photo.jpg', 'image/jpeg', base64);
+  form.append('lang', s.settings.lang);
+  if (animal) form.append('species', animal.species);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 160_000);
+  let res: Response;
+  try {
+    res = await fetch(s.settings.apiUrl.replace(/\/$/, '') + '/cv/health', { method: 'POST', body: form, signal: ctrl.signal, headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : undefined });
+  } catch { throw new Error('cam.h.offline'); } finally { clearTimeout(timer); }
+  if (res.ok) return (await res.json()) as PhotoHealth;
+  throw new Error(res.status === 429 ? 'cam.h.busy' : res.status === 401 ? 'cam.h.login' : res.status === 400 || res.status === 413 ? 'cam.decodeError' : 'cam.h.off');
+}
+
 export async function analyzeImage(uri: string, w: number, h: number, kind: 'photo' | 'video', animal?: Animal, base64?: string): Promise<CvResult> {
   const s = useApp.getState();
   const t = (k: string, p?: Record<string, string | number>) => translate(s.settings.lang, k, p);
@@ -34,16 +76,13 @@ export async function analyzeImage(uri: string, w: number, h: number, kind: 'pho
   // ---- 1. server model (YOLOv8) ----
   {
     try {
-      const form = new FormData();
-      const name = kind === 'video' ? 'capture.mp4' : 'capture.jpg';
-      if (Platform.OS === 'web') form.append('file', await (await fetch(base64 ? `data:image/jpeg;base64,${base64}` : uri)).blob(), name); // a browser needs a real Blob
-      else form.append('file', { uri, name, type: kind === 'video' ? 'video/mp4' : 'image/jpeg' } as unknown as Blob);
+      const form = await photoForm(uri, kind === 'video' ? 'capture.mp4' : 'capture.jpg', kind === 'video' ? 'video/mp4' : 'image/jpeg', base64);
       if (animal) form.append('animal_id', animal.id);
       const res = await fetch(s.settings.apiUrl.replace(/\/$/, '') + '/cv/analyze', { method: 'POST', body: form, headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : undefined });
       if (res.ok) {
         const r = await res.json();
-        const findings = (r.findings ?? []).map((f: { title: string; detail: string; level: Level }) => (r.i18n ? { ...f, title: t(f.title), detail: tk(t, f.detail) } : f));
-        return { id: uid('cv'), animalId: animal?.id, date: new Date().toISOString(), uri, kind, width: w, height: h, model: r.model, detections: r.detections, keypoints: r.keypoints ?? [], findings };
+        const findings = (r.findings ?? []).filter((f: { title: string }) => f.title !== 'cv.f.fire' && f.title !== 'cv.f.smoke').map((f: { title: string; detail: string; level: Level }) => (r.i18n ? { ...f, title: t(f.title), detail: tk(t, f.detail) } : f));
+        return { id: uid('cv'), animalId: animal?.id, date: new Date().toISOString(), uri, kind, width: w, height: h, model: r.model, detections: r.detections, keypoints: r.keypoints ?? [], findings, dangers: dangersOf(t, assessFrame(r), r.fire) };
       }
     } catch {}
   }
@@ -56,6 +95,7 @@ export async function analyzeImage(uri: string, w: number, h: number, kind: 'pho
   const shown = kind === 'video' ? (frames.find((f) => best(f.detections))?.detections ?? []) : (r.detections ?? []);
   const main = best(shown);
   const findings: CvResult['findings'] = [];
+  const worst = [r.fire, ...(r.frames ?? []).map((f) => f.fire)].filter((f): f is FireResult => !!f).sort((a, b) => b.score - a.score)[0];
 
   // detection & identification
   if (!main) {
@@ -102,6 +142,7 @@ export async function analyzeImage(uri: string, w: number, h: number, kind: 'pho
     detections: shown.filter((d) => d.score >= 0.35),
     keypoints: [],
     findings,
+    dangers: dangersOf(t, assessFrame({ ...r, detections: frames.flatMap((f) => f.detections).concat(r.detections ?? []).filter((d, i, a) => a.findIndex((x) => x.label === d.label && x.score >= d.score) === i), fire: worst }), worst),
   };
 }
 
