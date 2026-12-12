@@ -1,0 +1,22 @@
+# Render > New > Blueprint: creates the web service and its database.
+services:
+  - type: web
+    name: vetpulse
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: VP_DATABASE_URL
+        fromDatabase: { name: vetpulse-db, property: connectionString }
+      - key: VP_JWT_SECRET
+        generateValue: true
+      - key: VP_DEV
+        value: "0"
+      - key: GROQ_API_KEY      # optional, typed in Render: VetAssistant
+        sync: false
+databases:
+  - name: vetpulse-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []            # reachable only from the web service

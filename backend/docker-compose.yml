@@ -1,0 +1,19 @@
+# VetPulse backend stack: TimescaleDB + FastAPI (HTTP/JSON ingestion, AI, forecasting, YOLOv8, assistant)
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    environment: { POSTGRES_USER: vetpulse, POSTGRES_PASSWORD: vetpulse, POSTGRES_DB: vetpulse }
+    ports: ["${VP_DB_PORT:-5432}:5432"]  # VP_DB_PORT=5433 if another project already uses 5432
+    volumes: ["./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro", "pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U vetpulse"], interval: 5s, retries: 20 }
+  api:
+    build: .
+    env_file: [{ path: .env, required: false }]
+    environment:
+      VP_DATABASE_URL: postgresql+asyncpg://vetpulse:vetpulse@db:5432/vetpulse
+      VP_JWT_SECRET: ${VP_JWT_SECRET:?run scripts/heberger.ps1 once, or add VP_JWT_SECRET to backend/.env}
+    ports: ["8000:8000", "127.0.0.1:8010:8000"]  # 8010: the only port given to the tunnel (scripts/heberger.ps1)
+    volumes: ["./web:/srv/web:ro"]  # web app built by scripts/heberger.ps1
+    depends_on: { db: { condition: service_healthy } }
+    restart: unless-stopped
+volumes: { pgdata: {} }

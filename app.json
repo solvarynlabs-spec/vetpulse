@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "VetPulse",
+    "slug": "vetpulse",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dz.vetpulse.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "VetPulse utilise la caméra pour photographier vos animaux et scanner leurs QR codes.",
+        "NSMicrophoneUsageDescription": "VetPulse utilise le micro pour les messages vocaux et les vidéos.",
+        "NSFaceIDUsageDescription": "Connexion biométrique à VetPulse.",
+        "NSLocationWhenInUseUsageDescription": "Afficher votre position sur la carte des animaux."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#059669",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "dz.vetpulse.app",
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "ACCESS_FINE_LOCATION",
+        "USE_BIOMETRIC",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-sharing",
+      "expo-localization",
+      "expo-splash-screen",
+      "expo-image",
+      "expo-audio",
+      "expo-web-browser",
+      "expo-video"
+    ],
+    "scheme": "vetpulse",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F172A"
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
