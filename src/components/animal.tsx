@@ -127,7 +127,7 @@ export function AnimalRow({ animal, onPress, right }: { animal: Animal; onPress?
       {right ?? (latest ? (
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <T v="bodyStrong" style={{ fontSize: 14 }}>{latest.temp.toFixed(1)}°</T>
-          <T v="caption">{latest.hr} bpm</T>
+          <T v="caption">{latest.hr} {t('unit.bpm')}</T>
         </View>
       ) : null)}
     </Pressable>

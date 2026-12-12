@@ -6,7 +6,7 @@ import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useApp, uid } from '@/store';
 import { phoneNetwork, probe, scanLan, wifiErrorKey, type PhoneNet, type WifiFound } from '@/services/wifi';
-import { CODE_RE, cleanCode, fetchCloud, hostedPage, stationSensors } from '@/services/station';
+import { CODE_RE, cleanCode, fetchCloud, hostedPage, ipBlocked, stationSensors } from '@/services/station';
 import type { Device } from '@/types';
 
 const native = Platform.OS !== 'web';
@@ -117,10 +117,13 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
       </Card>
       <Card style={{ marginBottom: 12 }}>
         <Row gap={10} style={{ marginBottom: 10 }}><Ionicons name="wifi" size={22} color={p.primary} /><T v="title" style={{ flex: 1 }}>{t('wifi.manual')}</T></Row>
+        {ipBlocked && <Notice tone="warning" icon="information-circle-outline" text={t('wifi.ios')} />}
+        {!ipBlocked && <>
         <Input icon="globe-outline" label={t('wifi.ipLabel')} value={host} onChangeText={setHost} placeholder="192.168.100.41" autoCapitalize="none" keyboardType="url" />
         {!!err && <Notice tone="danger" icon="alert-circle-outline" text={err} style={{ marginBottom: 10 }} />}
         <Button small icon="link" title={t('wifi.connect')} loading={adding === 'manual'} onPress={manual} disabled={!host.trim()} />
         <T v="caption" style={{ marginTop: 10 }}>{t(hostedPage ? 'wifi.hostedHint' : 'wifi.manualHint')}</T>
+        </>}
       </Card>
       {!hostedPage && <>
       <Card pad={14} style={{ marginBottom: 12 }}>

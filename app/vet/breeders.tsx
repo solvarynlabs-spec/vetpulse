@@ -11,7 +11,7 @@ import { useApp, useCurrentUser, uid } from '@/store';
 export default function Breeders() {
   const router = useRouter();
   const p = useTheme();
-  const { t } = useI18n();
+  const { t, wil } = useI18n();
   const me = useCurrentUser();
   const users = useApp(useShallow((s) => s.users.filter((u) => u.role === 'breeder')));
   const farms = useApp((s) => s.farms);
@@ -53,7 +53,7 @@ export default function Breeders() {
             </Row>
             {fs.map((f) => (
               <Row key={f.id} gap={8} style={{ marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: p.surface2 }}>
-                <T v="small" color={p.text} style={{ flex: 1 }}>🏠 {f.name} — {f.commune}, {f.wilaya}</T>
+                <T v="small" color={p.text} style={{ flex: 1 }}>🏠 {f.name} — {f.commune}, {wil(f.wilaya)}</T>
                 <T v="caption">{f.areaHa} ha</T>
               </Row>
             ))}

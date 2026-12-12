@@ -46,7 +46,7 @@ export function StationRhythm({ live }: { live?: StationLive }) {
   const off = (x: boolean) => <T v="small" color={x ? p.danger : p.success}>{t(x ? 'st.detached' : 'st.attached')}</T>;
   return (
     <Card style={{ marginTop: 10 }}>
-      <Field label={t('st.hrRange')} value={r.heart_rate_min_bpm == null ? DASH : `${r.heart_rate_min_bpm} – ${num(r.heart_rate_max_bpm)} bpm`} />
+      <Field label={t('st.hrRange')} value={r.heart_rate_min_bpm == null ? DASH : `${r.heart_rate_min_bpm} – ${num(r.heart_rate_max_bpm)} ${t('unit.bpm')}`} />
       <Field label={t('st.regularity')} value={t(`st.r.${r.regularity}`)} />
       <Field label={t('st.beats')} value={r.beats_analysed} />
       <Field label={t('st.rrMean')} value={r.rr_mean_ms == null ? DASH : `${r.rr_mean_ms} ms`} />

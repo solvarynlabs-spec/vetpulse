@@ -5,6 +5,7 @@ import type { Lang } from '@/types';
 import fr from './fr';
 import en from './en';
 import ar from './ar';
+import { wilayaName } from '@/data/wilayas';
 
 export const DICTS: Record<Lang, Record<string, string>> = { fr, en, ar };
 export const LANGS: { code: Lang; label: string; native: string }[] = [
@@ -43,7 +44,8 @@ export function useI18n() {
     }),
     [locale, lang],
   );
-  return { t, lang, isRTL, fmt, locale };
+  const wil = useCallback((name?: string) => wilayaName(name, lang), [lang]);
+  return { t, lang, isRTL, fmt, locale, wil };
 }
 
 /** Applies layout direction. Web switches instantly; native requires an app restart (OS constraint). */
@@ -52,7 +54,7 @@ export function applyDirection(lang: Lang): boolean {
   if (Platform.OS === 'web') {
     if (typeof document !== 'undefined') {
       document.documentElement.dir = rtl ? 'rtl' : 'ltr';
-      document.documentElement.lang = lang;
+      document.documentElement.lang = lang; // also stops the browser from offering its own translation
     }
     return false;
   }

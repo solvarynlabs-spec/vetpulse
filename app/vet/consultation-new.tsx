@@ -85,7 +85,7 @@ export default function NewConsultation() {
           {latest && th ? (
             <Row style={{ justifyContent: 'space-between' }}>
               <View><T v="caption">{t('param.temp')}</T><T v="h3" color={latest.temp > th.tempMax ? p.danger : p.text}>{latest.temp.toFixed(1)} °C</T></View>
-              <View><T v="caption">{t('param.hr')}</T><T v="h3" color={latest.hr > th.hrMax ? p.danger : p.text}>{latest.hr} bpm</T></View>
+              <View><T v="caption">{t('param.hr')}</T><T v="h3" color={latest.hr > th.hrMax ? p.danger : p.text}>{latest.hr} {t('unit.bpm')}</T></View>
               <View><T v="caption">{t('param.activity')}</T><T v="h3">{latest.station ? '—' : latest.activity}</T></View>
             </Row>
           ) : <T v="small">{t('consult.noVitals')}</T>}

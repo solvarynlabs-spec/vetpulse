@@ -19,7 +19,7 @@ type Tab = 'farms' | 'groups' | 'stats';
 export default function FarmScreen() {
   const router = useRouter();
   const p = useTheme();
-  const { t, fmt } = useI18n();
+  const { t, fmt, wil } = useI18n();
   const me = useCurrentUser();
   const farmsAll = useApp((s) => s.farms);
   const upsertFarm = useApp((s) => s.upsertFarm);
@@ -65,7 +65,7 @@ export default function FarmScreen() {
             <Image source={i % 2 ? PHOTOS.herd_sunset : PHOTOS.field} style={{ height: 110, width: '100%' }} contentFit="cover" />
             <View style={{ padding: 14 }}>
               <Row><T v="h3" style={{ flex: 1 }}>{f.name}</T></Row>
-              <T v="caption">{f.commune ? `${f.commune}, ` : ''}{f.wilaya} · {f.areaHa} ha</T>
+              <T v="caption">{f.commune ? `${f.commune}, ` : ''}{wil(f.wilaya)} · {f.areaHa} {t('unit.ha')}</T>
               <Row gap={6} wrap style={{ marginTop: 8 }}>
                 {f.types.map((s) => <Pill key={s} small text={t(`species.${s}`)} />)}
               </Row>

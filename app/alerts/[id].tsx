@@ -17,7 +17,7 @@ export default function AlertDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const p = useTheme();
-  const { t, fmt } = useI18n();
+  const { t, fmt, wil } = useI18n();
   const me = useCurrentUser();
   const al = useApp((s) => s.alerts.find((a) => a.id === id));
   const a = useApp((s) => s.animals.find((x) => x.id === al?.animalId));
@@ -92,7 +92,7 @@ export default function AlertDetail() {
 function FarmAlertDetail({ id }: { id: string }) {
   const router = useRouter();
   const p = useTheme();
-  const { t, fmt } = useI18n();
+  const { t, fmt, wil } = useI18n();
   const al = useApp((s) => s.alerts.find((a) => a.id === id))!;
   const farm = useApp((s) => s.farms.find((f) => `farm:${f.id}` === al.animalId || f.id === al.farmId));
   const c = levelColor(p, al.level);
@@ -107,7 +107,7 @@ function FarmAlertDetail({ id }: { id: string }) {
           </View>
           <View style={{ flex: 1 }}>
             <T v="h3">{farm?.name ?? t('alerts.farm')}</T>
-            <T v="caption">{farm?.wilaya}</T>
+            <T v="caption">{wil(farm?.wilaya)}</T>
           </View>
           <LevelPill level={al.level} />
         </Row>

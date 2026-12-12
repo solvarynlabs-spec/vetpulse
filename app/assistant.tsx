@@ -229,7 +229,7 @@ export default function Assistant() {
   return (
     <Screen scroll={false} pad={false} edges={['top', 'bottom']}>
       <Row style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
-        <IconBtn icon={isRTL ? 'chevron-forward' : 'chevron-back'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))} label={t('common.back')} />
+        <IconBtn icon="chevron-back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))} label={t('common.back')} />
         <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="chatbubble-ellipses" size={20} color="#fff" />
         </View>

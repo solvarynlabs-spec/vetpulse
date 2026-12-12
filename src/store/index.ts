@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { getLocales } from 'expo-localization';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -89,8 +90,14 @@ interface AppState {
   addSouk: (p: SoukPrice) => void;
 }
 
+/** First launch: Arabic or English when the phone uses it, otherwise French. */
+function deviceLang(): Lang {
+  const code = getLocales()[0]?.languageCode;
+  return code === 'ar' || code === 'en' ? code : 'fr';
+}
+
 const defaultSettings: Settings = {
-  lang: 'fr',
+  lang: deviceLang(),
   theme: 'light',
   // hosted web app: the API is on the same address as the page
   // installed app: the hosted server; https page: the address it came from; local development: the API of this PC

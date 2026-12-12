@@ -10,7 +10,7 @@ import { useApp, useCurrentUser, uid } from '@/store';
 export default function Messages() {
   const router = useRouter();
   const p = useTheme();
-  const { t, fmt } = useI18n();
+  const { t, fmt, wil } = useI18n();
   const me = useCurrentUser();
   const threads = useApp(useShallow((s) => s.threads.filter((x) => me && x.members.includes(me.id))));
   const messages = useApp((s) => s.messages);
@@ -51,7 +51,7 @@ export default function Messages() {
           {contacts.map((u) => (
             <Pressable key={u.id} onPress={() => open(u.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
               <Avatar name={u.name} size={40} color={u.role === 'vet' ? '#2563EB' : p.primary} />
-              <View style={{ flex: 1 }}><T v="bodyStrong">{u.name}</T><T v="caption">{t(`role.${u.role}`)}{u.wilaya ? ` · ${u.wilaya}` : ''}</T></View>
+              <View style={{ flex: 1 }}><T v="bodyStrong">{u.name}</T><T v="caption">{t(`role.${u.role}`)}{u.wilaya ? ` · ${wil(u.wilaya)}` : ''}</T></View>
               <T v="caption" color={p.primary}>{t('msg.write')}</T>
             </Pressable>
           ))}

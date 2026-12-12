@@ -1,4 +1,4 @@
-"""Renders the "Découvrir VetPulse" video (vertical 720x1280, ~54 s, Algerian Darija captions + original soundtrack).
+"""Renders the "Découvrir VetPulse" video (vertical 720x1280, ~60 s, Algerian Darija captions + original soundtrack).
 
 Images: the app's own photos, real wildfire photos from Wikimedia Commons (credited at the end), the phone UI
 drawn over them, and the music/sound effects synthesised with NumPy.
@@ -13,13 +13,14 @@ import math
 import os
 import random
 import subprocess
+import sys
 import wave
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 W, H, FPS = 720, 1280, 30
-DUR = 54.0
+DUR = 60.0
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = lambda *a: os.path.join(ROOT, *a)  # noqa: E731
 OUT = P("assets", "video")
@@ -147,7 +148,10 @@ PH = {
     "cow": load("cow_bw", 0.65, 0.85, (40, 60, 90), 0.12),
     "herd": load("herd_sunset", 0.8, 0.85, (60, 40, 30), 0.08),
     "pasture": load("pasture_seraidi", 1.05, 0.95),
-    "board": load("esp32_board", 1.0, 0.75, (10, 60, 40), 0.18),
+    "st_montage": load("station_montage"),  # the real station, photographed by the team
+    "st_ecg": load("station_ecg"),
+    "st_ecran": load("station_ecran"),
+    "fire_tree": load("fire/tree_fire"),
     "vet": load("vet_auscultation", 1.05, 0.92, (60, 45, 20), 0.06),
     "vetfield": load("vet_field", 0.9, 0.55),
     "zina": load("cow_holstein"),
@@ -155,8 +159,6 @@ PH = {
     "fire_ground": load("fire/ground_fire", 1.05, 1.0),
     "fire_hills": load("fire/hills_fire", 1.05, 1.05),
     "burnt": load("fire/burnt_forest", 0.8, 0.85),
-    "farmer": load("vet_field", 1.0, 0.95),
-    "goats": load("goats_kabylie", 1.0, 0.95),
     "intro": load("herd_sunset", 0.9, 0.6),
     "outro": load("field", 0.9, 0.5),
 }
@@ -181,7 +183,10 @@ def wrap(draw, text, font, maxw, rtl):
 def text_center(layer, text, font, y, fill, alpha=255, rtl=True, maxw=640, lh=1.42, stroke=2, cx=W / 2):
     d = ImageDraw.Draw(layer)
     kw = dict(direction="rtl", language="ar") if rtl else {}
-    for ln in wrap(d, text, font, maxw, rtl):
+    lines = wrap(d, text, font, maxw, rtl)
+    while len(lines) > 1 and len(tighter := wrap(d, text, font, maxw - 20, rtl)) == len(lines) and max(d.textlength(x, font=font) for x in tighter) <= maxw - 20:
+        lines, maxw = tighter, maxw - 20  # balanced lines: no lonely last word
+    for ln in lines:
         bb = d.textbbox((0, 0), ln, font=font, **kw)
         x = cx - (bb[2] - bb[0]) / 2 - bb[0]
         d.text((x, y), ln, font=font, fill=(*fill, alpha), stroke_width=stroke, stroke_fill=(0, 0, 0, int(alpha * 0.55)), **kw)
@@ -299,24 +304,71 @@ def card(layer, box, title, value, color, a):
     d.text(((x0 + x1) / 2 - tw / 2, y0 + 52), value, font=f, fill=(*color, a))
 
 
-def scene_board(t, tl):
-    fr = kenburns(PH["board"], tl / 4.8, 1.05, 1.2, focus=(0.5, 0.45))
+def square_bg(key):
+    im = PH[key]
+    k = H / im.height
+    big = im.resize((round(im.width * k), H), Image.LANCZOS)
+    x = (big.width - W) // 2
+    return ImageEnhance.Brightness(big.crop((x, 0, x + W, H)).filter(ImageFilter.GaussianBlur(26))).enhance(0.42).convert("RGBA")
+
+
+STATION_BG = {k: square_bg(k) for k in ("st_montage", "st_ecg", "st_ecran")}
+BOX = 640  # the photos are square: shown whole in a rounded frame over their own blurred copy
+_rm = Image.new("L", (BOX, BOX), 0)
+ImageDraw.Draw(_rm).rounded_rectangle([0, 0, BOX - 1, BOX - 1], radius=44, fill=255)
+
+
+def scene_station(key, dur, cards=(), z0=1.0, z1=1.1, focus=(0.5, 0.5), outline=MINT):
+    """Photo of the real station, with small cards for what it measures."""
+    def r(t, tl):
+        fr = STATION_BG[key].copy()
+        im = PH[key]
+        z = lerp(z0, z1, ease(tl / dur))
+        c = im.width / z
+        cx, cy = clamp(focus[0] * im.width, c / 2, im.width - c / 2), clamp(focus[1] * im.height, c / 2, im.height - c / 2)
+        ph = im.transform((BOX, BOX), Image.EXTENT, (cx - c / 2, cy - c / 2, cx + c / 2, cy + c / 2), Image.BICUBIC)
+        x, y = (W - BOX) // 2, 170 + int((1 - ease(tl / 0.6)) * 50)
+        fr.paste(ph, (x, y), _rm)
+        ImageDraw.Draw(fr).rounded_rectangle([x, y, x + BOX, y + BOX], radius=44, outline=(*outline, 255), width=4)
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        n = len(cards)
+        cw = (BOX - 12 * (n - 1)) / max(1, n)
+        for i, (ti, va, col) in enumerate(cards):
+            a = int(255 * ease((tl - 0.6 - i * 0.35) / 0.4))
+            if a:
+                cx0 = x + BOX - (i + 1) * cw - i * 12
+                card(lay, (cx0, 835, cx0 + cw, 955), ti, va, col, a)
+        fr.alpha_composite(lay)
+        return fr
+    return r
+
+
+sys.path.insert(0, P("backend", "app"))
+from fire import analyse_fire  # noqa: E402  the detector of the app, run on the photo shown
+
+FIRE_BOX = analyse_fire(np.array(PH["fire_tree"]))["box"]
+
+
+def scene_detect(t, tl):
+    """The camera finds the flames: the box is the real result of the detector."""
+    kb = dict(z0=1.0, z1=1.06)
+    im = PH["fire_tree"]
+    fr = kenburns(im, tl / 3.8, **kb)
+    b = kb_box(im, tl / 3.8, **kb)
     fr.alpha_composite(SHADE_TOP)
     fr.alpha_composite(SHADE_BOTTOM)
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lay)
-    pr = (tl * 0.9) % 1
-    for k in range(3):
-        rr = 60 + ((pr + k / 3) % 1) * 220
-        aa = int(140 * (1 - ((pr + k / 3) % 1)))
-        d.ellipse([W / 2 - rr, 470 - rr, W / 2 + rr, 470 + rr], outline=(*MINT, aa), width=3)
-    items = [("السخانة", "38.6 °C", (245, 158, 11), (60, 250, 330, 380)), ("القلب", "64 bpm", (239, 68, 68), (390, 250, 660, 380)), ("الموقع", "GPS", MINT, (225, 620, 495, 750))]
-    for i, (ti, va, col, box) in enumerate(items):
-        a = int(255 * ease((tl - 0.5 - i * 0.45) / 0.4))
-        if a:
-            dy = int((1 - a / 255) * 20)
-            card(lay, (box[0], box[1] + dy, box[2], box[3] + dy), ti, va, col, a)
-    fr.alpha_composite(lay)
+    a = ease((tl - 0.6) / 0.4)
+    if a:
+        x, y, w, h = FIRE_BOX
+        x0, y0 = to_frame(b, x * im.width, y * im.height)
+        x1, y1 = to_frame(b, (x + w) * im.width, (y + h) * im.height)
+        x0, y0, x1, y1 = clamp(x0, 24, W), clamp(y0, 150, H), clamp(x1, 0, W - 24), clamp(y1, 0, 940)
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        d.rounded_rectangle([x0, y0, x1, y1], radius=20, outline=(239, 68, 68, int(255 * a)), width=6)
+        d.rounded_rectangle([x1 - 120, y0, x1, y0 + 58], radius=18, fill=(220, 38, 38, int(255 * a)))
+        text_center(lay, "نار!", F("ar_b", 30), y0 - 2, (255, 255, 255), int(255 * a), stroke=0, cx=x1 - 60)
+        fr.alpha_composite(lay)
     return fr
 
 
@@ -330,6 +382,10 @@ PHW, PHH = 400, 800
 _sh = Image.new("RGBA", (PHW + 120, PHH + 120), (0, 0, 0, 0))
 ImageDraw.Draw(_sh).rounded_rectangle([60, 70, PHW + 60, PHH + 70], radius=60, fill=(0, 0, 0, 170))
 PHONE_SHADOW = _sh.filter(ImageFilter.GaussianBlur(26))
+
+
+def ar_left(d, x, y, text, font, fill):
+    d.text((x, y), text, font=font, fill=fill, direction="rtl", language="ar")
 
 
 def phone_ui(tl):
@@ -346,13 +402,13 @@ def phone_ui(tl):
     # animal card
     d.rounded_rectangle([28, 136, PHW - 28, 520], radius=26, fill=(255, 255, 255, 255), outline=(226, 232, 240, 255), width=2)
     ph.paste(ZINA, (46, 156), _zm)
-    d.text((136, 160), "Zina", font=F("la_xb", 28), fill=(15, 23, 42, 255))
+    ar_left(d, 136, 152, "زينة", F("ar_xb", 28), (15, 23, 42, 255))
     d.text((136, 198), "Holstein · DZ-0042", font=F("la_sb", 16), fill=(100, 116, 139, 255))
     k = ease((tl - 0.4) / 2.4)
     temp = 38.9 + 0.9 * k
     hot = temp > 39.3
     col = (239, 68, 68) if hot else GREEN
-    d.text((46, 250), "Température", font=F("la_sb", 17), fill=(100, 116, 139, 255))
+    ar_left(d, 46, 240, "السخانة", F("ar_sb", 20), (100, 116, 139, 255))
     d.text((46, 274), f"{temp:.1f} °C", font=F("la_xb", 56), fill=(*col, 255))
     # chart
     x0, x1, y0, y1 = 46, PHW - 46, 360, 480
@@ -366,31 +422,31 @@ def phone_ui(tl):
     d.line(pts, fill=(*col, 255), width=4, joint="curve")
     d.ellipse([pts[-1][0] - 6, pts[-1][1] - 6, pts[-1][0] + 6, pts[-1][1] + 6], fill=(*col, 255))
     # vitals
-    for i, (lab, val) in enumerate([("FC", f"{int(68 + 10 * k)} bpm"), ("Activité", f"{int(55 - 22 * k)}/100")]):
+    for i, (lab, val) in enumerate([("القلب", f"{int(68 + 10 * k)} bpm"), ("الضغط", "1.85 kPa")]):
         bx = 28 + i * ((PHW - 56) / 2 + 6)
         d.rounded_rectangle([bx, 536, bx + (PHW - 56) / 2 - 6, 606], radius=18, fill=(255, 255, 255, 255), outline=(226, 232, 240, 255), width=2)
-        d.text((bx + 16, 546), lab, font=F("la_sb", 15), fill=(100, 116, 139, 255))
+        ar_left(d, bx + 16, 536, lab, F("ar_sb", 17), (100, 116, 139, 255))
         d.text((bx + 16, 566), val, font=F("la_xb", 24), fill=(15, 23, 42, 255))
     # alert banner
     ab = ease((tl - 2.3) / 0.45)
     if ab:
         y = 624 + int((1 - ab) * 40)
         d.rounded_rectangle([28, y, PHW - 28, y + 128], radius=22, fill=(220, 38, 38, int(255 * ab)))
-        text_center(ph, "تنبيه: السخانة طالعة عند Zina", F("ar_b", 22), y + 16, (255, 255, 255), int(255 * ab), stroke=0, cx=PHW / 2, maxw=PHW - 80)
-        text_center(ph, "فرّدها وعيّط للبيطري", F("ar_sb", 19), y + 66, (254, 226, 226), int(255 * ab), stroke=0, cx=PHW / 2, maxw=PHW - 80)
+        text_center(ph, "رد بالك: زينة سخانتها طالعة", F("ar_b", 22), y + 16, (255, 255, 255), int(255 * ab), stroke=0, cx=PHW / 2, maxw=PHW - 80)
+        text_center(ph, "عزلها وعيّط للبيطري", F("ar_sb", 19), y + 66, (254, 226, 226), int(255 * ab), stroke=0, cx=PHW / 2, maxw=PHW - 80)
     return ph
 
 
 def scene_farmer(t, tl):
-    fr = kenburns(PH["farmer"], tl / 5.4, 1.0, 1.1, focus=(0.45, 0.5))
+    fr = kenburns(PH["pasture"], tl / 5.4, 1.0, 1.1)
     fr.alpha_composite(SHADE_TOP)
     fr.alpha_composite(SHADE_BOTTOM)
-    # the VetPulse app, floating beside the farmer
-    sc = 0.6
+    # the VetPulse app, floating over the pasture
+    sc = 0.84
     ph = phone_ui(tl).resize((int(PHW * sc), int(PHH * sc)), Image.LANCZOS)
     sh = PHONE_SHADOW.resize((int(PHONE_SHADOW.width * sc), int(PHONE_SHADOW.height * sc)))
-    x = W - ph.width - 34
-    y = 300 + int(8 * math.sin(tl * 1.6)) + int((1 - ease(tl / 0.6)) * 70)
+    x = (W - ph.width) // 2
+    y = 262 + int(8 * math.sin(tl * 1.6)) + int((1 - ease(tl / 0.6)) * 70)
     a = ease(tl / 0.5)
     fr.alpha_composite(with_alpha(sh, a), (x - int(60 * sc), y - int(60 * sc)))
     fr.alpha_composite(with_alpha(ph, a), (x, y))
@@ -402,47 +458,10 @@ def scene_farmer(t, tl):
         d.rounded_rectangle([60, ny, W - 60, ny + 108], radius=26, fill=(255, 255, 255, 245))
         d.rounded_rectangle([82, ny + 22, 146, ny + 86], radius=16, fill=(*GREEN, 255))
         d.line([(92, ny + 56), (106, ny + 56), (112, ny + 40), (120, ny + 72), (126, ny + 56), (138, ny + 56)], fill=(255, 255, 255, 255), width=4)
-        d.text((166, ny + 22), "VetPulse · maintenant", font=F("la_sb", 18), fill=(100, 116, 139, 255))
-        d.text((166, ny + 50), "Zina : 39.8 °C — à surveiller", font=F("la_b", 22), fill=(15, 23, 42, 255))
+        d.text((166, ny + 20), "VetPulse", font=F("la_sb", 18), fill=(100, 116, 139, 255))
+        ar_left(d, 262, ny + 11, "دروك", F("ar_sb", 18), (100, 116, 139, 255))
+        ar_left(d, 166, ny + 42, "زينة سخانتها طالعة، شوفها دروك", F("ar_b", 25), (15, 23, 42, 255))
         fr.alpha_composite(lay)
-    return fr
-
-
-# goats on a road in Kabylie: positions of the animals in the original photo (pixels)
-GOATS = [(362, 410, "معزة 1"), (448, 480, "معزة 2")]
-
-
-def scene_gps(t, tl):
-    kb = dict(z0=1.0, z1=1.08, focus=(0.47, 0.55))
-    box = kb_box(PH["goats"], tl / 4.0, **kb)
-    fr = kenburns(PH["goats"], tl / 4.0, **kb)
-    fr.alpha_composite(SHADE_TOP)
-    fr.alpha_composite(SHADE_BOTTOM)
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lay)
-    for i, (px, py, label) in enumerate(GOATS):
-        a = ease((tl - 0.4 - i * 0.35) / 0.4)
-        if not a:
-            continue
-        x, y = to_frame(box, px, py)
-        y -= 70  # pin above the animal
-        pr = (tl * 1.1 + i * 0.4) % 1
-        rr = 16 + pr * 40
-        d.ellipse([x - rr, y + 52 - rr * 0.35, x + rr, y + 52 + rr * 0.35], outline=(*MINT, int(200 * (1 - pr) * a)), width=3)
-        d.line([(x, y + 22), (x, y + 52)], fill=(255, 255, 255, int(230 * a)), width=3)
-        d.ellipse([x - 22, y - 22, x + 22, y + 22], fill=(*GREEN, int(255 * a)), outline=(255, 255, 255, int(255 * a)), width=4)
-        d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=(255, 255, 255, int(255 * a)))
-        f = F("ar_b", 22)
-        tw = d.textlength(label, font=f, direction="rtl", language="ar")
-        pill(d, [x + 30, y - 22, x + 30 + tw + 28, y + 20], (11, 18, 32, int(215 * a)))
-        d.text((x + 44, y - 23), label, font=f, fill=(255, 255, 255, int(255 * a)), direction="rtl", language="ar")
-    a = ease((tl - 0.2) / 0.4)
-    pill(d, [W - 200, 120, W - 40, 168], (11, 18, 32, int(220 * a)))
-    d.ellipse([W - 182, 137, W - 168, 151], fill=(*MINT, int(255 * a)))
-    d.text((W - 158, 130), "GPS live", font=F("la_b", 20), fill=(255, 255, 255, int(255 * a)))
-    pill(d, [40, 860, 330, 904], (11, 18, 32, int(200 * a)))
-    d.text((60, 870), "36.37° N · 6.61° E", font=F("la_sb", 19), fill=(*MINT, int(255 * a)))
-    fr.alpha_composite(lay)
     return fr
 
 
@@ -504,26 +523,30 @@ SCENES = [
     (22.6, 25.8, scene_firephoto("fire_ground", 3.2, 0.8, z0=1.0, z1=1.1, focus=(0.5, 0.5))),
     (25.4, 28.4, scene_firephoto("fire_hills", 3.0, 0.4, z0=1.05, z1=1.15, focus=(0.62, 0.45))),
     (28.0, 31.4, scene_firephoto("burnt", 3.4, 0.0, z0=1.12, z1=1.0, focus=(0.45, 0.5))),
-    (31.0, 35.8, scene_board),
-    (35.4, 40.8, scene_farmer),
-    (40.4, 44.4, scene_gps),
-    (44.0, 47.4, scene_photo("vet", 3.4, z0=1.0, z1=1.1, focus=(0.55, 0.4))),
-    (47.0, 54.0, scene_outro),
+    (31.0, 35.8, scene_station("st_montage", 4.8, z0=1.0, z1=1.12, focus=(0.5, 0.55))),
+    (35.4, 40.2, scene_station("st_ecg", 4.8, (("القلب", "64 bpm", (239, 68, 68)), ("السخانة", "38.6 °C", (245, 158, 11)), ("الضغط", "1.85 kPa", MINT)), z0=1.0, z1=1.3, focus=(0.35, 0.7))),
+    (39.8, 43.2, scene_station("st_ecran", 3.4, z0=1.0, z1=1.4, focus=(0.3, 0.6), outline=(239, 68, 68))),
+    (42.8, 47.8, scene_farmer),
+    (47.4, 51.2, scene_detect),
+    (50.8, 53.6, scene_photo("vet", 2.8, z0=1.0, z1=1.1, focus=(0.55, 0.4))),
+    (53.0, 60.0, scene_outro),
 ]
-CAPTIONS = [
-    (4.3, 8.4, "في بلادنا، صحة الحيوان ماراناش نعطولها قيمتها", "Fi bladna, se7t l7ayawan ma ranach n3atoulha 9imetha"),
-    (8.6, 12.8, "نستناو حتى تمرض البهيمة بزاف، عاد نعيطو للبيطري", "Nestannaw 7atta tmred lbhima bezzaf, 3ad n3aytou l bitri"),
-    (13.0, 16.9, "والمرض يتعدّى للقطيع كامل… ويخسر الموال رزقو", "W lmard yet3adda l l9ti3 kamel… w yekhser lmoual rez9ou"),
-    (17.3, 20.9, "وكل صيف… النار تشعل في الغابات", "W kol sif… nnar tech3al f lghabat"),
-    (21.2, 25.9, "تحرق الشجر، الدواب والرزق… تفسد كلش", "Te7ra9 chjer, ddwab w rrez9… tfsed koulch"),
-    (26.2, 30.9, "وكي نعرفو بيها… يكون فات الحال", "W ki na3arfou biha… ykoun fat l7al"),
-    (31.3, 35.4, "مع VetPulse: طوق ذكي يعس على حيوانك ليل ونهار", "Tou9 dki y3ass 3la 7ayawanek lil w nhar"),
-    (35.7, 40.3, "السخانة، القلب، الحركة… والذكاء الاصطناعي يحذّرك بكري", "S5ana, l9alb, l7araka… w l'IA t7adrek bekri"),
-    (40.6, 44.0, "وفي الحرايق، تعرف وين راهم حيواناتك بالـGPS", "W f l7rayek, ta3ref win rahom 7ayawanatek b GPS"),
-    (44.2, 46.9, "والبيطري يتبّع معاك من بعيد", "W l bitri ytabba3 m3ak men b3id"),
+CAPTIONS = [  # Algerian Darija
+    (4.3, 8.4, "في بلادنا، مازال ما نعطوش قيمة لصحة الحيوان", "Fi bladna, mazal ma na3tiwch 9ima l sa7et l7ayawan"),
+    (8.6, 12.8, "نقعدو نستناو حتى يمرض بزاف، ومبعد نعيطو للبيطري", "No93dou nestennaw 7atta yemred bezzaf, w mba3d n3aytou l bitri"),
+    (13.0, 16.9, "والمرض يعدي القطيع ڤاع، والموال يخسر رزقو", "W lmard ya3di l9ti3 ga3, w lmoual yekhser rez9ou"),
+    (17.3, 20.9, "وكل صيف، النار تشعل في الغابة", "W koul sif, nnar tech3el f lghaba"),
+    (21.2, 25.9, "تحرق الشجر والحيوانات والرزق… ما تخلي والو", "Te7re9 chjer, l7ayawanat w rrez9… ma tkhelli walou"),
+    (26.2, 30.9, "وكي نسمعو بيها، يكون خلاص فات الحال", "W ki nesm3ou biha, ykoun khlas fat l7al"),
+    (31.3, 35.4, "هادي هي VetPulse، محطة خدمناها هنا في دزاير", "Hadi hiya VetPulse, station khdemnaha hna f Dzair"),
+    (35.7, 39.8, "تقيس دقات القلب والسخانة والضغط", "T9is de99at l9alb, skhana w ddeght"),
+    (40.1, 42.8, "كاش حاجة ماشي مليحة؟ تبان ديراكت", "Kach 7aja machi mli7a? Tban direct"),
+    (43.1, 47.4, "وتلحقك في التيليفون، وين ما كنت", "W tel7e9ek f tilifoun, win ma kount"),
+    (47.7, 50.8, "والكاميرا تشوف النار وتعلمك بكري", "W la caméra tchouf nnar w t3almek bekri"),
+    (51.0, 53.0, "والبيطري يتبع معاك من بعيد", "W l bitri ytabba3 m3ak men b3id"),
 ]
-CHIPS = [(4.2, 17.0, "المشكل الأول", (220, 38, 38)), (17.2, 31.0, "المشكل الثاني", (234, 88, 12)), (31.2, 47.0, "الحل", (5, 150, 105))]
-SEGS = [(4.0, 17.0), (17.0, 31.0), (31.0, 47.0), (47.0, 54.0)]
+CHIPS = [(4.2, 17.0, "المشكل الأول", (220, 38, 38)), (17.2, 31.0, "المشكل الثاني", (234, 88, 12)), (31.2, 53.0, "الحل", (5, 150, 105))]
+SEGS = [(4.0, 17.0), (17.0, 31.0), (31.0, 53.0), (53.0, 60.0)]
 
 
 def render(t):
@@ -536,7 +559,7 @@ def render(t):
         fr = Image.blend(fa, fb, ease((t - b[0]) / (a[1] - b[0])))
     over = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(over)
-    if 4.0 <= t < 47.0:
+    if 4.0 <= t < 53.0:
         gap, x0, x1 = 8, 40, W - 40
         sw = (x1 - x0 - gap * (len(SEGS) - 1)) / len(SEGS)
         for i, (s0, s1) in enumerate(SEGS):
@@ -561,8 +584,8 @@ def render(t):
         a = fade(t, c0, c1)
         if a > 0:
             rise = int((1 - ease((t - c0) / 0.35)) * 16)
-            y = text_center(over, ar, F("ar_xb", 46), 990 + rise, (255, 255, 255), int(255 * a), maxw=640)
-            text_center(over, la, F("la_sb", 23), y + 4, MINT, int(235 * a), rtl=False, stroke=1, maxw=620)
+            y = text_center(over, ar, F("ar_xb", 46), 975 + rise, (255, 255, 255), int(255 * a), maxw=640)
+            text_center(over, la, F("la_sb", 23), y + 24, MINT, int(235 * a), rtl=False, stroke=1, maxw=620)
     fr.alpha_composite(over)
     return fr
 
@@ -598,7 +621,7 @@ def soundtrack():
 
     for b in np.arange(0.3, 4.3, 0.86):
         beat(b, 0.55)
-    for b in np.arange(49.5, 53.0, 0.9):
+    for b in np.arange(55.5, 59.0, 0.9):
         beat(b, 0.25)
 
     def pad(t0, t1, freqs, g, a=1.5, r=1.8):
@@ -610,12 +633,12 @@ def soundtrack():
 
     pad(3.5, 17.6, [110.0, 130.81, 164.81], 0.16)            # A minor — the problem
     pad(17.0, 31.5, [98.0, 116.54, 146.83], 0.12, 1.0, 1.0)  # G minor, darker — the fires
-    pad(30.8, 47.6, [130.81, 164.81, 196.0, 261.63], 0.15)   # C major — the solution
-    pad(46.8, 54.0, [174.61, 220.0, 261.63, 349.23], 0.15, 1.0, 2.2)  # F major — together
+    pad(30.8, 53.6, [130.81, 164.81, 196.0, 261.63], 0.15)   # C major — the solution
+    pad(52.8, 60.0, [174.61, 220.0, 261.63, 349.23], 0.15, 1.0, 2.2)  # F major — together
 
     # pluck arpeggio over the solution
     notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63]
-    for i, tb in enumerate(np.arange(31.2, 47.0, 0.36)):
+    for i, tb in enumerate(np.arange(31.2, 53.0, 0.36)):
         f = notes[i % len(notes)]
         k = np.arange(int(0.9 * SR)) / SR
         s = (np.sin(2 * np.pi * f * k) + 0.3 * np.sin(2 * np.pi * 2 * f * k)) * np.exp(-k / 0.28)
@@ -647,7 +670,7 @@ def soundtrack():
     # soft chime on the slogan
     for f, dt_ in ((523.25, 0), (659.25, 0.12), (783.99, 0.24)):
         k = np.arange(int(2.2 * SR)) / SR
-        add((np.sin(2 * np.pi * f * k) * np.exp(-k / 0.7)).astype(np.float32), 47.9 + dt_, 0.08)
+        add((np.sin(2 * np.pi * f * k) * np.exp(-k / 0.7)).astype(np.float32), 53.9 + dt_, 0.08)
 
     mix = np.stack([L, R], 1)
     mix = np.tanh(mix * 1.4)
@@ -687,4 +710,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 2:  # a few frames only: render_discover.py <folder> 33 37.5 …
+        for x in sys.argv[2:]:
+            render(float(x)).convert("RGB").save(os.path.join(sys.argv[1], f"f{x}.jpg"))
+    else:
+        main()

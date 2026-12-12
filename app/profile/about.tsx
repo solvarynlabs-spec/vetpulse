@@ -92,7 +92,7 @@ export default function About() {
       </Card>
 
       <View style={{ alignItems: 'center', marginTop: 30, gap: 4 }}>
-        <T v="bodyStrong" center>{BRAND.footer}</T>
+        <T v="bodyStrong" center>{t('brand.footer')}</T>
         <T v="caption">© {new Date().getFullYear()} {BRAND.founders.join(' & ')}</T>
       </View>
     </Screen>

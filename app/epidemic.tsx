@@ -10,7 +10,7 @@ import { isOutbreak, loadEpidemic, type WilayaCases } from '@/services/epidemic'
 
 export default function Epidemic() {
   const p = useTheme();
-  const { t } = useI18n();
+  const { t, wil } = useI18n();
   const me = useCurrentUser();
   const farms = useApp((s) => s.farms);
   const [rows, setRows] = useState<WilayaCases[] | null>(null);
@@ -35,7 +35,7 @@ export default function Epidemic() {
             <Ionicons name={isOutbreak(r) ? 'warning' : 'pulse'} size={20} color={isOutbreak(r) ? '#DC2626' : r.cases >= 3 ? '#D97706' : '#059669'} />
           </View>
           <View style={{ flex: 1 }}>
-            <T v="bodyStrong">{r.wilaya}{mine.has(r.wilaya.toLowerCase()) ? ` · ${t('epi.mine')}` : ''}</T>
+            <T v="bodyStrong">{wil(r.wilaya)}{mine.has(r.wilaya.toLowerCase()) ? ` · ${t('epi.mine')}` : ''}</T>
             <T v="caption">{t('epi.line', { c: r.cases, f: r.farms, k: r.critical })}</T>
           </View>
           {isOutbreak(r) && <Pill text={t('epi.unusual')} level="critical" small />}

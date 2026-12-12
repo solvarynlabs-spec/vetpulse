@@ -44,8 +44,8 @@ export const P: Record<string, T5> = {
     fr: 'Avec plaisir 🙏 Prenez soin de vous et de vos bêtes. Je reste là si besoin.',
     en: "You're welcome 🙏 Take care of yourself and your animals. I'm here if you need me.",
     ar: 'على الرحب والسعة 🙏 اعتنِ بنفسك وبحيواناتك. أنا هنا إن احتجت.',
-    dzl: 'Bla mziya 🙏 Rabbi ychafiha. Ila s9sit 3la haja, ana hna.',
-    dza: 'بلا مزية 🙏 ربي يشافيها. إلا سقسيت على حاجة، أنا هنا.',
+    dzl: 'Bla mziya 🙏 Rabbi ychafiha. Ida s9sit 3la 7aja, ana hna.',
+    dza: 'بلا مزية 🙏 ربي يشافيها. إذا سقسيت على حاجة، أنا هنا.',
   },
   pickAnimal: {
     fr: "Choisissez d'abord l'animal en haut de l'écran, et je regarde ses mesures tout de suite.",
@@ -72,8 +72,8 @@ export const P: Record<string, T5> = {
     fr: "Sa température est un peu haute 🌡️ Mettez-la à l'ombre avec de l'eau fraîche, et revérifiez dans 2 heures.",
     en: 'Its temperature is a bit high 🌡️ Keep it in the shade with fresh water and check again in 2 hours.',
     ar: 'حرارته مرتفعة قليلاً 🌡️ ضعه في الظل مع ماء بارد، وأعد القياس بعد ساعتين.',
-    dzl: 'S5ana ta3ha chwiya tal3a 🌡️ Dirha f dell m3a ma bared, w 3awed chouf mor sa3tin.',
-    dza: 'السخانة تاعها شوية طالعة 🌡️ ديرها في الظل مع ما بارد، وعاود شوف مور ساعتين.',
+    dzl: 'S5ana ta3ha chwiya tal3a 🌡️ Dirha f dell m3a ma bared, w 3awed 9issha mba3d sa3tin.',
+    dza: 'السخانة تاعها شوية طالعة 🌡️ ديرها في الظل مع ما بارد، وعاود قيسها من بعد ساعتين.',
   },
   dataHr: {
     fr: 'Son cœur bat un peu vite ❤️ Laissez-la au calme et surveillez.',
@@ -93,8 +93,8 @@ export const P: Record<string, T5> = {
     fr: "Si ça ne s'améliore pas d'ici demain, appelez le vétérinaire.",
     en: "If it doesn't get better by tomorrow, call the vet.",
     ar: 'إذا لم يتحسن حتى الغد، اتصل بالبيطري.',
-    dzl: 'Ila ma t7assnetch 7atta ghodwa, 3ayet l bitri.',
-    dza: 'إلا ما تحسّنتش حتى غدوة، عيّط للبيطري.',
+    dzl: 'Ida ma t7assnetch 7atta l ghodwa, 3ayet l bitri.',
+    dza: 'إذا ما تحسّنتش حتى لغدوة، عيّط للبيطري.',
   },
   urgent: {
     fr: "⚠️ Ça peut être grave : séparez-la des autres et appelez le vétérinaire aujourd'hui.",
@@ -122,8 +122,8 @@ export const P: Record<string, T5> = {
     fr: 'Photo bien reçue 📷 Dites-moi aussi ce que vous voyez.',
     en: 'Got the photo 📷 Tell me what you see too.',
     ar: 'وصلتني الصورة 📷 أخبرني أيضاً بما تلاحظه.',
-    dzl: 'Wsletni tsswira 📷 Goulli zada wach rak tchouf.',
-    dza: 'وصلتني التصويرة 📷 قولّي زادة واش راك تشوف.',
+    dzl: 'Wsletni tsswira 📷 Goulli tani wach rak tchouf.',
+    dza: 'وصلتني التصويرة 📷 قولّي تاني واش راك تشوف.',
   },
   audio: {
     fr: "Message vocal reçu 🎙️ Sans Internet je ne peux pas l'écouter, écrivez-moi en quelques mots.",
@@ -181,8 +181,8 @@ export const EMPATHY: Record<ReplyLang, string[]> = {
   fr: ['Je comprends, on va regarder ça ensemble.', "D'accord, voyons ça ensemble.", 'Ne vous inquiétez pas, on va voir ce qu’on peut faire.'],
   en: ["I understand, let's look at this together.", "Okay, let's go through it together.", "Don't worry, let's see what we can do."],
   ar: ['أفهمك، لنرَ ذلك معاً.', 'حسناً، لنتابع الأمر معاً.', 'لا تقلق، لنرَ ما يمكن فعله.'],
-  dzl: ['Fhemtek, ma t9ele9ch, nchoufou m3a ba3d.', 'Wakha, nchoufou m3a ba3d.', 'Ma tkhafch khouya, nchoufou wach ndirou.'],
-  dza: ['فهمتك، ما تقلقش، نشوفو مع بعض.', 'واخا، نشوفو مع بعض.', 'ما تخافش خويا، نشوفو واش نديرو.'],
+  dzl: ['Fhemtek, ma t9ele9ch, nchoufou m3a ba3d.', 'Saha, nchoufou m3a ba3d.', 'Ma tkhafch khouya, nchoufou wach ndirou.'],
+  dza: ['فهمتك، ما تقلقش، نشوفو مع بعض.', 'صحّا، نشوفو مع بعض.', 'ما تخافش خويا، نشوفو واش نديرو.'],
 };
 
 /** Symptom groups: words in all five languages, and simple first steps. */
@@ -216,8 +216,8 @@ export const SYMPTOMS: { id: string; words: string[]; advice: T5 }[] = [
       fr: 'Pour une boiterie 🦶\n• Soulevez la patte et regardez entre les onglons\n• Cherchez une pierre, une plaie ou une mauvaise odeur\n• Gardez-la sur un sol sec',
       en: 'For limping 🦶\n• Lift the leg and look between the claws\n• Look for a stone, a wound or a bad smell\n• Keep it on dry ground',
       ar: 'بالنسبة للعرج 🦶\n• ارفع القائمة وانظر بين الأظلاف\n• ابحث عن حجر أو جرح أو رائحة كريهة\n• أبقه على أرض جافة',
-      dzl: '3la l3erja 🦶\n• Hez rejlha w chouf bin dfar\n• 9alleb 3la 7jra, jer7 wela ri7a khayba\n• Khalliha f blasa nachfa',
-      dza: 'على العرجة 🦶\n• هز رجلها وشوف بين الظفار\n• قلّب على حجرة، جرح ولا ريحة خايبة\n• خليها في بلاصة ناشفة',
+      dzl: '3la l3erja 🦶\n• Hez rejlha w chouf bin dfar\n• 9alleb 3la 7jra, jer7 wela ri7a machi mli7a\n• Khalliha f blasa nachfa',
+      dza: 'على العرجة 🦶\n• هز رجلها وشوف بين الظفار\n• قلّب على حجرة، جرح ولا ريحة ماشي مليحة\n• خليها في بلاصة ناشفة',
     },
   },
   {

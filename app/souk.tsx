@@ -17,7 +17,7 @@ const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); cons
 
 export default function Souk() {
   const p = useTheme();
-  const { t } = useI18n();
+  const { t, wil } = useI18n();
   const me = useCurrentUser();
   const local = useApp((s) => s.souk);
   const farms = useApp((s) => s.farms);
@@ -56,7 +56,7 @@ export default function Souk() {
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginTop: 8 }}>
         <Chip icon="location-outline" label={t('souk.allWilayas')} active={wilaya === 'all'} onPress={() => setWilaya('all')} />
-        {wilayas.map((w) => <Chip key={w} label={w} active={wilaya === w} onPress={() => setWilaya(w)} />)}
+        {wilayas.map((w) => <Chip key={w} label={wil(w)} active={wilaya === w} onPress={() => setWilaya(w)} />)}
       </ScrollView>
 
       <SectionTitle title={t('souk.prices30')} />
@@ -90,7 +90,7 @@ export default function Souk() {
           {CATS[species].map((c) => <Chip key={c} label={t(`souk.cat.${c}`)} active={form.category === c} onPress={() => setForm({ ...form, category: c })} />)}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginBottom: 12 }}>
-          {[myWilaya, ...WILAYAS.map((w) => w.name).filter((n) => n !== myWilaya)].slice(0, 20).map((w) => <Chip key={w} label={w} active={form.wilaya === w} onPress={() => setForm({ ...form, wilaya: w })} />)}
+          {[myWilaya, ...WILAYAS.map((w) => w.name).filter((n) => n !== myWilaya)].slice(0, 20).map((w) => <Chip key={w} label={wil(w)} active={form.wilaya === w} onPress={() => setForm({ ...form, wilaya: w })} />)}
         </ScrollView>
         <Input label={t('souk.price')} icon="cash-outline" keyboardType="number-pad" value={form.price} onChangeText={(v) => setForm({ ...form, price: v })} placeholder="95 000" />
         <Button title={t('common.add')} icon="checkmark" onPress={save} disabled={!Number(form.price.replace(/\D/g, ''))} />

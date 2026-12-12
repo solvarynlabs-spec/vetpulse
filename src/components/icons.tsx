@@ -2,6 +2,7 @@
 // `glyphMap` is kept for type-checking the icon names; rendering is done with Lucide.
 import React from 'react';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
+import { useApp } from '@/store';
 import { Ionicons as Ion, MaterialCommunityIcons as Mci } from '@expo/vector-icons';
 import {
   Activity, Archive, ArrowLeft, ArrowRight, BatteryCharging, BatteryMedium, BedDouble, Bell, BellOff, BriefcaseMedical, Building2,
@@ -45,9 +46,14 @@ function resolve(name: string) {
   return MAP[name] ?? MAP[name.replace(/-outline$/, '')] ?? MAP[name.replace(/-(outline|sharp)$/, '')];
 }
 
+const DIRECTIONAL = /^(arrow|chevron)-(back|forward)|^(exit|log-in|log-out|send)/;
+
 function make(Fallback: React.ComponentType<any>, strokeFilled: string[] = []) {
-  function Icon({ name, size = 22, color = '#0F172A', style }: Props) {
+  function Icon({ name, size = 22, color = '#0F172A', style: given }: Props) {
+    const rtl = useApp((s) => s.settings.lang === 'ar');
     const L = resolve(name);
+    // "back" points right and "forward" points left in Arabic
+    const style = (rtl && DIRECTIONAL.test(name) ? [given, { transform: [{ scaleX: -1 }] }] : given) as Props['style'];
     if (!L) return <Fallback name={name} size={size} color={color} style={style} />;
     // Ionicons "filled" names (no -outline) map to a slightly heavier stroke for the active states
     const filled = !name.endsWith('-outline') && strokeFilled.length >= 0;

@@ -28,7 +28,7 @@ export default function Home() {
 function BreederHome() {
   const router = useRouter();
   const p = useTheme();
-  const { t, fmt } = useI18n();
+  const { t, fmt, wil } = useI18n();
   const stats = useHerdStats();
   const appointments = useApp((s) => s.appointments);
   const allAnimals = useApp((s) => s.animals);
@@ -46,7 +46,7 @@ function BreederHome() {
 
   return (
     <Screen>
-      <TopBar photo="pasture_seraidi" subtitle={farms.map((f) => `${f.name}, ${f.wilaya}`).join(' · ')}>
+      <TopBar photo="pasture_seraidi" subtitle={farms.map((f) => `${f.name}, ${wil(f.wilaya)}`).join(' · ')}>
         <FadeIn>
           <HerdStatusCard stats={stats} />
         </FadeIn>
@@ -119,7 +119,7 @@ function BreederHome() {
               </View>
               <Sparkline data={b.map((x) => x.hr)} color="#EF4444" width={64} />
               <View style={{ alignItems: 'flex-end', width: 70 }}>
-                <T v="bodyStrong" style={{ fontSize: 14 }}>{r.hr} <T v="caption">bpm</T></T>
+                <T v="bodyStrong" style={{ fontSize: 14 }}>{r.hr} <T v="caption">{t('unit.bpm')}</T></T>
                 <T v="caption" color={r.temp > 39.5 ? p.danger : p.textMuted}>{r.temp.toFixed(1)} °C</T>
               </View>
             </Pressable>

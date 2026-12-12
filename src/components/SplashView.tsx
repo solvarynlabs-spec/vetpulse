@@ -48,7 +48,7 @@ export function SplashView({ onDone }: { onDone: () => void }) {
       </Animated.View>
       <Slogan variant="hero" delay={1450} style={{ marginTop: 34 }} />
       <View style={{ position: 'absolute', bottom: 44, alignItems: 'center' }}>
-        <T v="caption" color="rgba(255,255,255,0.55)" center>Startup algérienne 🇩🇿</T>
+        <T v="caption" color="rgba(255,255,255,0.55)" center>{t('splash.startup')}</T>
         <T v="caption" color="rgba(255,255,255,0.4)" center style={{ marginTop: 2 }}>Abderrahim Salem · Benaboud Roqia</T>
       </View>
     </View>

@@ -19,7 +19,7 @@ export default function Privacy() {
   const exportData = () => {
     const st = useApp.getState();
     const me = st.users.find((u) => u.id === st.userId);
-    const body = `<h2>${t('privacy.myData')}</h2>${html.table(['Champ', 'Valeur'], [['Nom', me?.name ?? ''], ['Email', me?.email ?? ''], ['Rôle', me?.role ?? ''], ['Animaux', st.animals.length], ['Alertes', st.alerts.length], ['Consultations', st.consultations.length]])}`;
+    const body = `<h2>${t('privacy.myData')}</h2>${html.table([t('animal.field'), t('animal.value')], [[t('auth.fullName'), me?.name ?? ''], [t('auth.email'), me?.email ?? ''], [t('privacy.role'), me ? t(`role.${me.role}`) : ''], [t('tab.animals'), st.animals.length], [t('alerts.title'), st.alerts.length], [t('privacy.consults'), st.consultations.length]])}`;
     exportPdf(reportShell(t('privacy.export'), body, { rtl: isRTL, footer: PDF_FOOTER }), 'mes-donnees.pdf');
     st.log('export:data');
   };

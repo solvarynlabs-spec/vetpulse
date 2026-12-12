@@ -152,7 +152,7 @@ export function StationView({ d }: { d: Device }) {
       <SectionTitle title={t('st.alarm')} />
       <Card>
         <Field label={t('st.led')} value={j ? <Pill small level={j.alert.bpm_alert ? 'critical' : 'normal'} text={t(j.alert.bpm_alert ? 'st.ledOn' : 'st.ledOff')} /> : DASH} />
-        <Field label={t('st.ledRange')} value={j ? `${j.alert.bpm_min} – ${j.alert.bpm_max} bpm` : DASH} />
+        <Field label={t('st.ledRange')} value={j ? `${j.alert.bpm_min} – ${j.alert.bpm_max} ${t('unit.bpm')}` : DASH} />
         <Field label={t('st.recorded')} value={j?.recorded_at ? `${fmt.date(j.recorded_at)} ${fmt.time(j.recorded_at)}` : DASH} />
         <Field label={t('st.uptime')} value={j ? `${Math.floor(j.uptime_s / 3600)} h ${Math.floor((j.uptime_s % 3600) / 60)} min` : DASH} />
         <Field label={t('st.images')} value={j?.id ?? DASH} />

@@ -7,6 +7,7 @@ import { Ionicons } from '@/components/icons';
 import { T } from '@/components/ui';
 import { useTheme, levelColor, shadow } from '@/theme';
 import { useBanner } from '@/services/notify';
+import { useI18n } from '@/i18n';
 import { photoSource } from '@/data/photos';
 
 const native = Platform.OS !== 'web';
@@ -14,6 +15,7 @@ const native = Platform.OS !== 'web';
 /** Animated in-app notification (slides from the top, auto-dismiss, tap to open the alert). */
 export function NotificationBanner() {
   const p = useTheme();
+  const { t } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const b = useBanner((s) => s.queue[0]);
@@ -54,7 +56,7 @@ export function NotificationBanner() {
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <T v="caption" color={c} style={{ fontSize: 10.5, fontFamily: 'Inter_700Bold' }}>VETPULSE</T>
-            <T v="caption" color={p.textFaint} style={{ fontSize: 10.5 }}>· maintenant</T>
+            <T v="caption" color={p.textFaint} style={{ fontSize: 10.5 }}>· {t('time.now')}</T>
           </View>
           <T v="bodyStrong" numberOfLines={1}>{b.title}</T>
           <T v="small" numberOfLines={2}>{b.body}</T>

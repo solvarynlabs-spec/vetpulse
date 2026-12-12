@@ -1397,14 +1397,14 @@ void updateOLED() {
     display.print("%");
   }
 
-  // ===== Ligne 2 : alerte BPM prioritaire, sinon etat normal =====
+  // ===== Ligne 2 : une fois sur deux le code a taper dans l'application =====
+  // (meme pendant une alerte : sans lui, on ne peut pas ajouter la station)
   display.setCursor(0, 9);
-  if (bpmAlert) {
-    display.print("!ALERTE BPM!");
-  } else if (cloudCode.length() && (millis() / 3000) % 2) {
-    // Une fois sur deux : code a taper dans l'application + etat de l'envoi
+  if (cloudCode.length() && (millis() / 3000) % 2) {
     display.print(cloudCode);
     display.print(cloudLast == 200 ? " NET:OK" : " NET:--");
+  } else if (bpmAlert) {
+    display.print("!ALERTE BPM!");
   } else {
     display.print("t:");
     display.print(millis() / 1000);

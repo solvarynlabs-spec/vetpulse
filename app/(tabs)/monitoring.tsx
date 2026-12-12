@@ -169,11 +169,11 @@ function AnimalMonitor({ animal }: { animal: Animal }) {
         <Row style={{ marginTop: 12, justifyContent: 'space-between' }}>
           <View>
             <T v="caption" color="rgba(255,255,255,0.6)">{t('param.hr')}</T>
-            <Row gap={6} style={{ alignItems: 'flex-end' }}><T v="metric" color={r.hr > th.hrMax ? '#F87171' : '#fff'}>{r.hr}</T><T v="small" color="rgba(255,255,255,0.6)" style={{ marginBottom: 4 }}>bpm</T></Row>
+            <Row gap={6} style={{ alignItems: 'flex-end' }}><T v="metric" color={r.hr > th.hrMax ? '#F87171' : '#fff'}>{r.hr}</T><T v="small" color="rgba(255,255,255,0.6)" style={{ marginBottom: 4 }}>{t('unit.bpm')}</T></Row>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <T v="caption" color="rgba(255,255,255,0.6)">{t('mon.normalRange')}</T>
-            <T v="bodyStrong" color="#fff">{th.hrMin}–{th.hrMax} bpm</T>
+            <T v="bodyStrong" color="#fff">{th.hrMin}–{th.hrMax} {t('unit.bpm')}</T>
           </View>
         </Row>
       </Card>

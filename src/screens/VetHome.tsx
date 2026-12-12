@@ -28,7 +28,7 @@ function Tile({ icon, label, sub, color, onPress }: { icon: IonName; label: stri
 export default function VetHome() {
   const router = useRouter();
   const p = useTheme();
-  const { t, fmt } = useI18n();
+  const { t, fmt, wil } = useI18n();
   const me = useCurrentUser();
   const stats = useHerdStats();
   const appts = useApp(useShallow((s) => s.appointments.filter((a) => a.vetId === me?.id && a.status === 'planned')));
@@ -95,7 +95,7 @@ export default function VetHome() {
               <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: p.border }} />
               <View style={{ flex: 1 }}>
                 <T v="bodyStrong" numberOfLines={1}>{ap.reason}</T>
-                <T v="caption" numberOfLines={1}>{a?.name} · {f?.name}, {f?.wilaya}</T>
+                <T v="caption" numberOfLines={1}>{a?.name} · {f?.name}, {wil(f?.wilaya)}</T>
               </View>
               <Ionicons name="create-outline" size={20} color={p.primary} />
             </Row>

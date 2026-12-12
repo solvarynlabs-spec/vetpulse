@@ -13,7 +13,7 @@ const ALL: Species[] = ['cattle', 'sheep', 'goat', 'horse', 'other'];
 
 export function FarmForm({ initial, ownerId, onSubmit, submitLabel }: { initial?: Farm; ownerId: string; onSubmit: (f: Farm) => void; submitLabel: string }) {
   const p = useTheme();
-  const { t } = useI18n();
+  const { t, wil } = useI18n();
   const [name, setName] = useState(initial?.name ?? '');
   const [wilaya, setWilaya] = useState(initial?.wilaya ?? 'Sétif');
   const [commune, setCommune] = useState(initial?.commune ?? '');
@@ -44,7 +44,7 @@ export function FarmForm({ initial, ownerId, onSubmit, submitLabel }: { initial?
       <Input label={t('farm.name')} icon="home-outline" value={name} onChangeText={setName} placeholder="Ferme El Khir" />
       <T v="caption" style={{ marginBottom: 6 }}>{t('farm.wilaya')}</T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }} contentContainerStyle={{ gap: 8 }}>
-        {WILAYAS.map((x) => <Chip key={x.code} label={`${String(x.code).padStart(2, '0')} ${x.name}`} active={wilaya === x.name} onPress={() => { setWilaya(x.name); if (!initial) setPos(null); }} />)}
+        {WILAYAS.map((x) => <Chip key={x.code} label={`${String(x.code).padStart(2, '0')} ${wil(x.name)}`} active={wilaya === x.name} onPress={() => { setWilaya(x.name); if (!initial) setPos(null); }} />)}
       </ScrollView>
       <Row gap={10}>
         <View style={{ flex: 1 }}><Input label={t('farm.commune')} value={commune} onChangeText={setCommune} /></View>

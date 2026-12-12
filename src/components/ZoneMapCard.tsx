@@ -20,7 +20,7 @@ function photoUri(photo: string) {
 export function ZoneMapCard() {
   const p = useTheme();
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, wil } = useI18n();
   const me = useCurrentUser();
   const farms = useApp((s) => s.farms);
   const fences = useApp((s) => s.geofences);
@@ -52,7 +52,7 @@ export function ZoneMapCard() {
         </View>
         <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(15,23,42,0.75)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Ionicons name="location" size={13} color="#6EE7B7" />
-          <T v="caption" color="#fff">{farm.name} · {farm.wilaya}</T>
+          <T v="caption" color="#fff">{farm.name} · {wil(farm.wilaya)}</T>
         </View>
       </Pressable>
       <Row style={{ padding: 14 }} gap={12}>

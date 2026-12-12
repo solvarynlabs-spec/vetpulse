@@ -15,7 +15,7 @@ import { logout } from '@/services/auth';
 export default function Profile() {
   const router = useRouter();
   const p = useTheme();
-  const { t, lang } = useI18n();
+  const { t, lang, wil } = useI18n();
   const me = useCurrentUser();
   const settings = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
@@ -36,7 +36,7 @@ export default function Profile() {
 
   return (
     <Screen>
-      <PageHero source={PHOTOS.pasture_seraidi} eyebrow={t('tab.profile')} title={me.name} subtitle={me.role === 'vet' ? (me.clinic ?? '') : farms.map((f) => `${f.name}, ${f.wilaya}`).join(' · ')}>
+      <PageHero source={PHOTOS.pasture_seraidi} eyebrow={t('tab.profile')} title={me.name} subtitle={me.role === 'vet' ? (me.clinic ?? '') : farms.map((f) => `${f.name}, ${wil(f.wilaya)}`).join(' · ')}>
         <Card onPress={() => router.push('/profile/edit')} pad={14}>
           <Row gap={14}>
             <View style={{ borderRadius: 36, borderWidth: 3, borderColor: p.primarySoft }}><Avatar name={me.name} size={62} /></View>

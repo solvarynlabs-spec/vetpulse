@@ -48,7 +48,7 @@ export default function Thread() {
   return (
     <Screen scroll={false} pad={false} edges={['top', 'bottom']}>
       <Row style={{ paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderColor: p.border }} gap={10}>
-        <IconBtn icon={isRTL ? 'chevron-forward' : 'chevron-back'} onPress={() => router.back()} label={t('common.back')} />
+        <IconBtn icon="chevron-back" onPress={() => router.back()} label={t('common.back')} />
         <Avatar name={other?.name ?? th.title} size={40} color={other?.role === 'vet' ? '#2563EB' : p.primary} />
         <View style={{ flex: 1 }}>
           <T v="title">{other?.name ?? th.title}</T>

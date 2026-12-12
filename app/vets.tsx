@@ -19,7 +19,7 @@ const place = (w?: string, seed = 0) => {
 
 export default function Vets() {
   const p = useTheme();
-  const { t } = useI18n();
+  const { t, wil } = useI18n();
   const router = useRouter();
   const me = useCurrentUser();
   const users = useApp((s) => s.users);
@@ -62,7 +62,7 @@ export default function Vets() {
             <Avatar name={v.name} />
             <View style={{ flex: 1 }}>
               <T v="bodyStrong">{v.name}</T>
-              <T v="caption">{v.clinic ?? '—'}{v.wilaya ? ` · ${v.wilaya}` : ''}</T>
+              <T v="caption">{v.clinic ?? '—'}{v.wilaya ? ` · ${wil(v.wilaya)}` : ''}</T>
               {farm && <T v="caption" color={p.primary}>{t('vets.km', { d: (haversine(farm.lat, farm.lng, v.lat, v.lng) / 1000).toFixed(0) })}</T>}
             </View>
           </Row>

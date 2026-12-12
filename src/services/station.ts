@@ -86,6 +86,8 @@ export function stitchEcg(prev: StationLive, j: StationJson): Pick<StationLive, 
 const web = Platform.OS === 'web';
 /** The app opened from its https address (hosted version). */
 export const hostedPage = web && typeof window !== 'undefined' && window.location?.protocol === 'https:';
+/** iPhone and iPad: every browser there (Chrome included) refuses http://<ip> from an https page. */
+export const ipBlocked = hostedPage && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 /** An https page may only read http://<ip> in Chrome and Edge, once the user has allowed access to the local network. */
 const lan = (host: string) => (hostedPage ? { targetAddressSpace: /^(localhost|127\.)/.test(cleanHost(host)) ? 'loopback' : 'local' } : {}) as RequestInit;
 

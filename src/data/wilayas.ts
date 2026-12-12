@@ -20,3 +20,19 @@ export const WILAYAS: { code: number; name: string; lat?: number; lng?: number }
   { code: 55, name: 'Touggourt', lat: 33.1, lng: 6.06 }, { code: 56, name: 'Djanet', lat: 24.55, lng: 9.48 }, { code: 57, name: "El M'Ghair", lat: 33.95, lng: 5.92 },
   { code: 58, name: 'El Meniaa', lat: 30.58, lng: 2.88 },
 ];
+
+const AR = [
+  'أدرار', 'الشلف', 'الأغواط', 'أم البواقي', 'باتنة', 'بجاية', 'بسكرة', 'بشار',
+  'البليدة', 'البويرة', 'تمنراست', 'تبسة', 'تلمسان', 'تيارت', 'تيزي وزو', 'الجزائر',
+  'الجلفة', 'جيجل', 'سطيف', 'سعيدة', 'سكيكدة', 'سيدي بلعباس', 'عنابة', 'قالمة',
+  'قسنطينة', 'المدية', 'مستغانم', 'المسيلة', 'معسكر', 'ورقلة', 'وهران', 'البيض',
+  'إليزي', 'برج بوعريريج', 'بومرداس', 'الطارف', 'تندوف', 'تيسمسيلت', 'الوادي', 'خنشلة',
+  'سوق أهراس', 'تيبازة', 'ميلة', 'عين الدفلى', 'النعامة', 'عين تموشنت', 'غرداية', 'غليزان',
+  'تيميمون', 'برج باجي مختار', 'أولاد جلال', 'بني عباس', 'عين صالح', 'عين قزام', 'تقرت', 'جانت',
+  'المغير', 'المنيعة',
+];
+/** Wilaya in the app's language; the French name stays the stored value. Free text is returned unchanged. */
+export const wilayaName = (name: string | undefined, lang: string) => {
+  const i = lang === 'ar' ? WILAYAS.findIndex((w) => w.name === name) : -1;
+  return i < 0 ? (name ?? '') : AR[WILAYAS[i].code - 1];
+};

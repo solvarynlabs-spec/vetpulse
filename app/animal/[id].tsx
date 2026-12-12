@@ -27,7 +27,7 @@ export default function AnimalDetail() {
   const router = useRouter();
   const p = useTheme();
   const insets = useSafeAreaInsets();
-  const { t, fmt, isRTL } = useI18n();
+  const { t, fmt, isRTL, wil } = useI18n();
   const animal = useApp((s) => s.animals.find((a) => a.id === id));
   const farm = useApp((s) => s.farms.find((f) => f.id === animal?.farmId));
   const consultations = useApp(useShallow((s) => s.consultations.filter((c) => c.animalId === id)));
@@ -37,10 +37,10 @@ export default function AnimalDetail() {
   const [tab, setTab] = useState<Tab>('profile');
   const [sheet, setSheet] = useState<null | 'vacc' | 'treat' | 'event' | 'allergy' | 'repro' | 'qr'>(null);
   if (!animal) return <EmptyState title={t('animal.notFound')} action={t('common.back')} onAction={() => router.back()} />;
-  return <Detail {...{ animal, farm, consultations, users, upsert, archive, tab, setTab, sheet, setSheet, router, p, insets, t, fmt, isRTL }} />;
+  return <Detail {...{ animal, farm, consultations, users, upsert, archive, tab, setTab, sheet, setSheet, router, p, insets, t, fmt, isRTL, wil }} />;
 }
 
-function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, setTab, sheet, setSheet, router, p, insets, t, fmt, isRTL }: any) {
+function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, setTab, sheet, setSheet, router, p, insets, t, fmt, isRTL, wil }: any) {
   const { latest, level, device, th } = useAnimalStatus(a);
   const [form, setForm] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string>();
@@ -80,7 +80,7 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
   const pdf = () => {
     const body = `
       <h2>${t('animal.identity')}</h2>${html.table([t('animal.field'), t('animal.value')], [[t('animal.tag'), a.tag], [t('animal.species'), t(`species.${a.species}`)], [t('animal.breed'), a.breed], [t('animal.sex'), t(`sex.${a.sex}`)], [t('animal.birth'), fmt.date(a.birthDate)], [t('animal.weight'), `${a.weightKg} kg`], [t('animal.farm'), `${farm?.name ?? ''} (${farm?.wilaya ?? ''})`]])}
-      <h2>${t('animal.currentState')}</h2>${latest ? html.table([t('param.temp'), t('param.hr'), t('param.activity'), t('animal.date')], [[`${latest.temp.toFixed(1)} °C`, `${latest.hr} bpm`, `${latest.activity}/100`, fmt.dateTime(latest.t)]]) : '<p>—</p>'}
+      <h2>${t('animal.currentState')}</h2>${latest ? html.table([t('param.temp'), t('param.hr'), t('param.activity'), t('animal.date')], [[`${latest.temp.toFixed(1)} °C`, `${latest.hr} ${t('unit.bpm')}`, `${latest.activity}/100`, fmt.dateTime(latest.t)]]) : '<p>—</p>'}
       <h2>${t('animal.vaccinations')}</h2>${html.table([t('animal.vaccine'), t('animal.date'), t('animal.nextDue')], a.vaccinations.map((v: any) => [v.name, fmt.date(v.date), v.nextDue ? fmt.date(v.nextDue) : '—']))}
       <h2>${t('animal.treatments')}</h2>${html.table([t('animal.drug'), t('animal.dose'), t('animal.reason'), t('animal.withdrawal')], a.treatments.map((x: any) => [x.drug, x.dose, x.reason, x.withdrawalDays ? `${x.withdrawalDays} j` : '—']))}
       <h2>${t('animal.allergies')}</h2><p>${html.esc(a.allergies.join(', ') || '—')}</p>
@@ -98,7 +98,7 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
           <Image source={photoSource(a.photo)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" transition={300} />
           <LinearGradient colors={['rgba(15,23,42,0.5)', 'transparent', 'rgba(15,23,42,0.9)']} locations={[0, 0.35, 1]} style={{ position: 'absolute', inset: 0 } as any} />
           <Row style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, justifyContent: 'space-between' }}>
-            <IconBtn tone="glass" icon={isRTL ? 'chevron-forward' : 'chevron-back'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/animals'))} label={t('common.back')} />
+            <IconBtn tone="glass" icon="chevron-back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/animals'))} label={t('common.back')} />
             <Row gap={8}>
               <IconBtn tone="glass" icon="qr-code-outline" onPress={() => open('qr')} label="QR" />
               <IconBtn tone="glass" icon="document-text-outline" onPress={pdf} label="PDF" />
@@ -157,7 +157,7 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
               <Field label={t('animal.sex')} value={t(`sex.${a.sex}`)} />
               <Field label={t('animal.age')} value={`${ageLabel(a.birthDate, t)} · ${fmt.date(a.birthDate)}`} />
               <Field label={t('animal.weight')} value={`${a.weightKg} kg`} />
-              <Field label={t('animal.farm')} value={farm ? `${farm.name} — ${farm.wilaya}` : '—'} />
+              <Field label={t('animal.farm')} value={farm ? `${farm.name} — ${wil(farm.wilaya)}` : '—'} />
               <Field label={t('animal.group')} value={a.group ?? '—'} />
               <Field label={t('animal.location')} value={latest ? `${latest.lat.toFixed(5)}, ${latest.lng.toFixed(5)}` : '—'} />
               <Row gap={10} style={{ marginTop: 16 }}>

@@ -49,6 +49,13 @@ export function fontFamily(lang: string, weight: number) {
   return 'Inter_400Regular';
 }
 
+const INTER: Record<string, number> = { Inter_800ExtraBold: 800, Inter_700Bold: 700, Inter_600SemiBold: 600, Inter_500Medium: 500, Inter_400Regular: 400 };
+/** Inter has no Arabic letters: a screen that asks for it gets the matching Cairo weight. */
+function arabicFont(lang: string, style: StyleProp<TextStyle>) {
+  const w = lang === 'ar' && style ? INTER[StyleSheet.flatten(style)?.fontFamily ?? ''] : undefined;
+  return w ? { fontFamily: fontFamily('ar', w) } : undefined;
+}
+
 export function T({ v = 'body', color, style, children, numberOfLines, center, upper, onPress }: {
   v?: Variant; color?: string; style?: StyleProp<TextStyle>; children?: React.ReactNode; numberOfLines?: number; center?: boolean; upper?: boolean; onPress?: () => void;
 }) {
@@ -71,6 +78,7 @@ export function T({ v = 'body', color, style, children, numberOfLines, center, u
           writingDirection: lang === 'ar' ? 'rtl' : 'ltr',
         },
         style,
+        arabicFont(lang, style),
       ]}
     >
       {children}
@@ -119,7 +127,7 @@ export function Header({ title, subtitle, back = true, right, transparent, onBac
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10, backgroundColor: transparent ? 'transparent' : undefined }}>
       {back && (
         <IconBtn
-          icon={isRTL ? 'chevron-forward' : 'chevron-back'}
+          icon="chevron-back"
           onPress={() => (onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
           label="back"
         />
@@ -330,7 +338,7 @@ export function ListItem({ icon, mci, title, subtitle, right, onPress, color, da
         {!!subtitle && <T v="small" numberOfLines={2}>{subtitle}</T>}
       </View>
       {right}
-      {onPress && !right && <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={p.textFaint} />}
+      {onPress && !right && <Ionicons name="chevron-forward" size={18} color={p.textFaint} />}
     </Pressable>
   );
 }
