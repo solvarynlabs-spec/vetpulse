@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -92,7 +93,8 @@ const defaultSettings: Settings = {
   lang: 'fr',
   theme: 'light',
   // hosted web app: the API is on the same address as the page
-  apiUrl: typeof window !== 'undefined' && window.location?.protocol === 'https:' ? window.location.origin : 'http://192.168.1.10:8000',
+  // installed app: the hosted server; https page: the address it came from; local development: the API of this PC
+  apiUrl: Platform.OS !== 'web' ? 'https://vetpulse-34w8.onrender.com' : typeof window !== 'undefined' && window.location?.protocol === 'https:' ? window.location.origin : 'http://localhost:8000',
   biometric: false,
   notif: { critical: true, watch: true, normal: false, push: true, sound: true, quietHours: false },
   privacy: { shareWithVet: true, assistantAccess: true, analytics: false },

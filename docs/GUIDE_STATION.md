@@ -27,7 +27,7 @@ Pour suivre l'animal depuis un autre réseau, il faut le nouveau code et le code
 
 1. Téléphone ou PC sur le **même Wi-Fi que la station**.
 2. Ouvrez `http://<adresse IP de la station>/config`.
-3. Collez l'adresse du serveur (`https://….trycloudflare.com`) et enregistrez.
+3. Collez l'adresse du serveur (`https://vetpulse-34w8.onrender.com`) et enregistrez.
 4. L'écran affiche `NET:OK` à côté du code quand les mesures arrivent au serveur.
 
 L'adresse reste en mémoire même sans courant. Si elle change, refaites seulement cette étape.

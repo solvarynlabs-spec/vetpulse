@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 COPY scripts ./scripts
 RUN npm ci --no-audit --no-fund
 COPY app.json tsconfig.json metro.config.js ./
+COPY plugins ./plugins
 COPY app ./app
 COPY src ./src
 COPY assets ./assets

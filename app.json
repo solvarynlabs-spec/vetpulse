@@ -13,7 +13,9 @@
         "NSCameraUsageDescription": "VetPulse utilise la caméra pour photographier vos animaux et scanner leurs QR codes.",
         "NSMicrophoneUsageDescription": "VetPulse utilise le micro pour les messages vocaux et les vidéos.",
         "NSFaceIDUsageDescription": "Connexion biométrique à VetPulse.",
-        "NSLocationWhenInUseUsageDescription": "Afficher votre position sur la carte des animaux."
+        "NSLocationWhenInUseUsageDescription": "Afficher votre position sur la carte des animaux.",
+        "NSLocalNetworkUsageDescription": "VetPulse lit votre station sur le Wi-Fi de la ferme.",
+        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
       }
     },
     "android": {
@@ -47,7 +49,8 @@
       "expo-image",
       "expo-audio",
       "expo-web-browser",
-      "expo-video"
+      "expo-video",
+      "./plugins/station-locale"
     ],
     "scheme": "vetpulse",
     "splash": {
