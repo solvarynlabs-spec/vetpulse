@@ -8,7 +8,7 @@ import { Big, Headline, LivingPhoto, Reveal } from '@/components/Cinema';
 import { Ionicons } from '@/components/icons';
 import { Button, IconBtn, Notice, Row, T, haptic, type IonName } from '@/components/ui';
 import { PHOTOS } from '@/data/photos';
-import { buyPlan, fetchPlan, type PlanState } from '@/services/billing';
+import { LIMITS, buyPlan, fetchPlan, type PlanState } from '@/services/billing';
 import { useI18n } from '@/i18n';
 import { useApp } from '@/store';
 import { FreshTheme } from '@/theme';
@@ -19,9 +19,9 @@ const ICON: Record<string, IonName> = {
   coop: 'people', multi: 'business', sms: 'phone-portrait', support: 'help-buoy', api: 'git-network',
 } as Record<string, IonName>;
 const PLANS = [
-  { key: 'free' as const, price: '0', animals: 10, devices: 2, feats: ['monitoring', 'alerts', 'offline'] },
-  { key: 'pro' as const, price: '2\u00A0900', animals: 200, devices: 50, feats: ['monitoring', 'alerts', 'offline', 'ai', 'vision', 'vet', 'reports'] },
-  { key: 'coop' as const, price: '9\u00A0900', animals: 1500, devices: 300, feats: ['all', 'coop', 'multi', 'sms', 'support'] },
+  { key: 'free' as const, price: '0', animals: LIMITS.free.animals, devices: LIMITS.free.devices, feats: ['monitoring', 'alerts', 'offline'] },
+  { key: 'pro' as const, price: '2\u00A0900', animals: LIMITS.pro.animals, devices: LIMITS.pro.devices, feats: ['monitoring', 'alerts', 'offline', 'ai', 'vision', 'vet', 'reports'] },
+  { key: 'coop' as const, price: '9\u00A0900', animals: LIMITS.coop.animals, devices: LIMITS.coop.devices, feats: ['all', 'multi', 'support'] },
   { key: 'enterprise' as const, price: '', animals: 0, devices: 0, feats: ['all', 'multi', 'api', 'support'] },
 ];
 const PAY: { icon: IonName; k: string }[] = [{ icon: 'card-outline', k: 'edahabia' }, { icon: 'card-outline', k: 'cib' }];

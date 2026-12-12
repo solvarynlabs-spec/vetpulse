@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@/components/icons';
 import { Button, Card, Chip, Field, Header, IconBtn, Input, Notice, Pill, Row, Screen, SectionTitle, Segmented, Sheet, T, haptic } from '@/components/ui';
+import { PlanCard } from '@/components/PlanGate';
+import { useRights } from '@/services/billing';
 import { FarmForm } from '@/components/FarmForm';
 import { BarChart } from '@/components/charts';
 import { SPECIES_ICON } from '@/components/animal';
@@ -27,6 +29,7 @@ export default function FarmScreen() {
   const upsertAnimal = useApp((s) => s.upsertAnimal);
   const { animals, levels } = useHerdStats();
   const farms = farmsAll.filter((f) => me?.role === 'vet' || me?.farmIds.includes(f.id));
+  const { full } = useRights();
   const [tab, setTab] = useState<Tab>('farms');
   const [edit, setEdit] = useState<Farm | 'new' | null>(null);
   const [vacc, setVacc] = useState<string | null>(null);
@@ -137,7 +140,7 @@ export default function FarmScreen() {
       )}
 
       <Sheet visible={!!edit} onClose={() => setEdit(null)} title={edit === 'new' ? t('farm.add') : t('farm.edit')}>
-        {edit && me && (
+        {edit === 'new' && full('farms') ? <PlanCard room="farms" /> : edit && me && (
           <FarmForm
             initial={edit === 'new' ? undefined : edit}
             ownerId={edit === 'new' ? me.id : edit.ownerId}

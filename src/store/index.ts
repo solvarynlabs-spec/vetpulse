@@ -18,6 +18,8 @@ export interface Settings {
   notif: { critical: boolean; watch: boolean; normal: boolean; push: boolean; sound: boolean; quietHours: boolean };
   privacy: { assistantAccess: boolean; analytics: boolean };
   plan: 'free' | 'pro' | 'coop' | 'enterprise';
+  /** the server applies the limits of the plan (payment is open, and this account is a breeder) */
+  limited?: boolean;
   /** SMS alerts for phones without Internet (sent by the server through an SMS gateway) */
   sms: { enabled: boolean; phone: string; criticalOnly: boolean };
   /** neighbours warned by SMS in case of fire */

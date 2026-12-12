@@ -5,6 +5,8 @@ import { Button, Card, Header, Notice, Row, Screen, SectionTitle, Segmented, T }
 import { BarChart, LineChart } from '@/components/charts';
 import { useHerdStats } from '@/components/herd';
 import { SendButton } from '@/components/SendSheet';
+import { PlanCard } from '@/components/PlanGate';
+import { useRights } from '@/services/billing';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { thresholdsFor, useApp, useLive } from '@/store';
@@ -23,6 +25,7 @@ export default function Reports() {
   const userId = useApp((s) => s.userId);
   const latestAll = useLive((s) => s.latest);
   const { lang } = useI18n();
+  const { can } = useRights();
   const makeCertificate = async () => {
     const me = users.find((u) => u.id === userId);
     const farm = farmsAll.find((f) => me?.farmIds.includes(f.id)) ?? farmsAll.find((f) => animals.some((a) => a.farmId === f.id));
@@ -119,6 +122,7 @@ export default function Reports() {
       <Card><BarChart data={perAnimal.map(({ a, hr }) => ({ label: a.name.slice(0, 6), value: hr, color: hr > thresholdsFor(a, thMap).hrMax ? p.danger : '#EF4444' }))} /></Card>
       <SectionTitle title={t('rep.anomaliesByParam')} />
       <Card><BarChart data={byParam} color={p.warning} /></Card>
+      {!can('reports') ? <PlanCard feat="reports" /> : <>
       <SectionTitle title={t('rep.export')} />
       <Row gap={10}>
         <Button title={t('pdf.view')} icon="document-text-outline" onPress={exportReport} style={{ flex: 1.4 }} />
@@ -134,6 +138,7 @@ export default function Reports() {
         <Button icon="shield-checkmark-outline" title={t('cert.make')} onPress={makeCertificate} />
         <Button icon="qr-code-outline" variant="outline" title={t('cert.cards')} onPress={makeCards} style={{ marginTop: 10 }} />
       </Card>
+      </>}
     </Screen>
   );
 }

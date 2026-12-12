@@ -6,6 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@/components/icons';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder } from 'expo-audio';
 import { Chip, IconBtn, Pill, Notice, Row, Screen, T, fontFamily, haptic } from '@/components/ui';
+import { PlanGate } from '@/components/PlanGate';
 import { AnimalPicker } from '@/components/animal';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
@@ -107,6 +108,10 @@ function VoiceBubble({ uri, sec, color }: { uri: string; sec?: number; color: st
 }
 
 export default function Assistant() {
+  return <PlanGate feat="ai"><AssistantBody /></PlanGate>;
+}
+
+function AssistantBody() {
   const params = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const p = useTheme();

@@ -26,6 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import water
+from . import billing
 from .core import current_user, get_db
 
 router = APIRouter(prefix="/scales", tags=["scales"])
@@ -49,6 +50,8 @@ class CreateIn(BaseModel):
 
 @router.post("", status_code=201)
 async def create_scale(body: CreateIn, user=Depends(current_user), db: AsyncSession = Depends(get_db)):
+    if not body.simulated:
+        await billing.room(db, user, "devices")
     sid = ("sim-" if body.simulated else "scale-") + secrets.token_hex(4)
     secret = secrets.token_urlsafe(32)
     await db.execute(text("INSERT INTO scales (id, owner_id, name, secret_hash, simulated) VALUES (:i, :o, :n, :h, :s)"),

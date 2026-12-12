@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from . import billing
 from .core import current_user, get_db, require_role
 from .push import send_push
 
@@ -54,7 +55,7 @@ async def my_vets(user=Depends(current_user), db: AsyncSession = Depends(get_db)
         WHERE f.owner_id = :u ORDER BY u.name"""), {"u": user["sub"]})).mappings().all()]
 
 
-@router.put("/me/vets/{vet_id}")
+@router.put("/me/vets/{vet_id}", dependencies=[billing.paid("vet")])
 async def add_vet(vet_id: str, user=Depends(require_role("breeder", "admin")), db: AsyncSession = Depends(get_db)):
     if not (await db.execute(text("SELECT 1 FROM users WHERE id = :v AND role = 'vet'"), {"v": vet_id})).first():
         raise HTTPException(404, "unknown vet")

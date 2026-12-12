@@ -250,6 +250,8 @@ async def push_token(body: PushTokenIn, user=Depends(current_user), db: AsyncSes
 # ---------------- farms & animals ----------------
 @app.put("/farms/{farm_id}")
 async def put_farm(farm_id: str, f: dict[str, Any], user=Depends(require_role("breeder", "admin")), db: AsyncSession = Depends(get_db)):
+    if not (await db.execute(text("SELECT 1 FROM farms WHERE id = :f"), {"f": farm_id})).first():
+        await billing.room(db, user, "farms")
     await db.execute(text("""
         INSERT INTO farms (id, owner_id, name, wilaya, commune, lat, lng, area_ha, species, buildings)
         VALUES (:id, :o, :n, :w, :c, :lat, :lng, :a, CAST(:s AS species[]), :b)
@@ -282,6 +284,8 @@ async def put_animal(animal_id: str, a: dict[str, Any], user=Depends(current_use
     # an existing animal: its owner or a vet they chose; a new one: the owner of the farm
     if not (await can_access_animal(db, user, animal_id) if exists else owns):
         raise HTTPException(403, "forbidden")
+    if not exists:
+        await billing.room(db, user, "animals")
     await db.execute(text("""
         INSERT INTO animals (id, farm_id, tag, name, species, breed, sex, birth_date, weight_kg, grp, photo_url, allergies, reproduction, doc, doc_by)
         VALUES (:id, :f, :tag, :n, :sp, :br, :sex, :bd, :w, :g, :ph, :al, CAST(:rp AS JSONB), CAST(:doc AS JSONB), :by)
@@ -304,6 +308,9 @@ class ArchiveIn(BaseModel):
 async def archive(animal_id: str, body: ArchiveIn, user=Depends(current_user), db: AsyncSession = Depends(get_db)):
     if not await can_access_animal(db, user, animal_id):
         raise HTTPException(403, "forbidden")
+    back = not body.archived and (await db.execute(text("SELECT archived FROM animals WHERE id = :a"), {"a": animal_id})).scalar()
+    if back:
+        await billing.room(db, user, "animals")
     await db.execute(text("UPDATE animals SET archived = :v WHERE id = :a"), {"v": body.archived, "a": animal_id})
     await db.commit()
     return {"ok": True}
@@ -358,6 +365,10 @@ class PairIn(BaseModel):
 
 @app.put("/devices/{device_id}/pair")
 async def pair(device_id: str, body: PairIn, user=Depends(current_user), db: AsyncSession = Depends(get_db)):
+    mine = (await db.execute(text("SELECT 1 FROM animals a JOIN farms f ON f.id = a.farm_id WHERE a.device_id = :d AND f.owner_id = :u"), {"d": device_id, "u": user["sub"]})).first()
+    other = body.animalId and (await db.execute(text("SELECT device_id FROM animals WHERE id = :a"), {"a": body.animalId})).scalar()
+    if body.animalId and not mine and not other:  # one more device; replacing the one this animal wears is not
+        await billing.room(db, user, "devices")
     await db.execute(text("UPDATE animals SET device_id = NULL WHERE device_id = :d AND farm_id IN (SELECT id FROM farms WHERE owner_id = :u)"), {"d": device_id, "u": user["sub"]})
     if body.animalId:
         if not await can_access_animal(db, user, body.animalId):
@@ -589,7 +600,7 @@ async def vets(user=Depends(current_user), db: AsyncSession = Depends(get_db)):
     return [dict(r) for r in rows]
 
 
-@app.post("/assistant/transcribe")
+@app.post("/assistant/transcribe", dependencies=[billing.paid("ai")])
 async def assistant_transcribe(file: UploadFile = File(...), lang: str | None = Form(None), user=Depends(current_user)):
     try:
         return {"text": await assistant.transcribe(await file.read(), file.filename or "voice.m4a", lang)}
@@ -597,7 +608,7 @@ async def assistant_transcribe(file: UploadFile = File(...), lang: str | None = 
         raise HTTPException(503, str(e)) from e
 
 
-@app.post("/assistant/chat")
+@app.post("/assistant/chat", dependencies=[billing.paid("ai")])
 async def assistant_chat(body: ChatIn, user=Depends(current_user)):
     try:
         reply, engine = await assistant.chat(body.message, body.lang, body.animal, body.latest, body.thresholds)
@@ -606,7 +617,7 @@ async def assistant_chat(body: ChatIn, user=Depends(current_user)):
     return {"reply": reply, "engine": engine}
 
 
-@app.get("/ai/analyze/{animal_id}")
+@app.get("/ai/analyze/{animal_id}", dependencies=[billing.paid("ai")])
 async def ai_analyze(animal_id: str, user=Depends(current_user), db: AsyncSession = Depends(get_db)):
     if not await can_access_animal(db, user, animal_id):
         raise HTTPException(403, "forbidden")
@@ -616,7 +627,7 @@ async def ai_analyze(animal_id: str, user=Depends(current_user), db: AsyncSessio
         raise HTTPException(404, str(e)) from e
 
 
-@app.post("/cv/analyze")
+@app.post("/cv/analyze", dependencies=[billing.paid("vision")])
 async def cv_analyze(file: UploadFile = File(...), animal_id: str | None = Form(None), user=Depends(current_user)):
     suffix = os.path.splitext(file.filename or "x.jpg")[1]
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
@@ -634,7 +645,7 @@ async def cv_analyze(file: UploadFile = File(...), animal_id: str | None = Form(
     return result
 
 
-@app.post("/cv/health")
+@app.post("/cv/health", dependencies=[billing.paid("vision")])
 async def cv_health(file: UploadFile = File(...), lang: str = Form("fr"), species: str | None = Form(None), user=Depends(current_user)):
     """Visible signs of disease on a photo: hypotheses for the veterinarian, never a diagnosis."""
     data = await file.read(12_000_001)

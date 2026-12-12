@@ -29,7 +29,7 @@ def days(c): return round((dt.datetime.fromisoformat(c.get("/billing").json()["u
 
 a, b = person(), person()
 s = a.get("/billing").json()
-ok("starts free, test mode", s == {"ready": True, "test": True, "plan": "free", "until": None, "last": None})
+ok("starts free, test mode", s == {"ready": True, "test": True, "plan": "free", "until": None, "last": None, "limited": True})
 ok("needs an account", httpx.get(B + "/billing").status_code in (401, 403) and httpx.post(B + "/billing/checkout", json={"plan": "pro"}).status_code in (401, 403))
 ok("unknown plan refused", a.post("/billing/checkout", json={"plan": "free"}).status_code == 422)
 i = buy(a)

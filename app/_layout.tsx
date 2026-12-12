@@ -20,6 +20,7 @@ import { useTelemetryEngine } from '@/services/engine';
 import { useStationLinks } from '@/services/station';
 import { usePeriodicChecks } from '@/services/checks';
 import { useSharing } from '@/services/share';
+import { usePlan } from '@/services/billing';
 import { SessionBar } from '@/components/SessionBar';
 import { initNotifications } from '@/services/notify';
 
@@ -34,6 +35,7 @@ function Shell() {
   useStationLinks(hydrated && !!userId);
   usePeriodicChecks(hydrated && !!userId);
   useSharing(hydrated ? userId : undefined);
+  usePlan(hydrated ? userId : undefined);
 
   const router = useRouter();
   const [splash, setSplash] = useState(true);

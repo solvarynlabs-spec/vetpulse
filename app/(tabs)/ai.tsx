@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@/components/icons';
 import { Image } from 'expo-image';
 import { AnimatedNumber, Button, Card, FadeIn, LevelPill, Notice, ProgressBar, Row, Screen, SectionTitle, T, haptic } from '@/components/ui';
+import { PlanGate } from '@/components/PlanGate';
 import { AnimalPicker } from '@/components/animal';
 import { LineChart, Ring } from '@/components/charts';
 import { useTheme, levelColor } from '@/theme';
@@ -25,6 +26,10 @@ import { SendButton } from '@/components/SendSheet';
 const ICON: Record<Finding['type'], keyof typeof Ionicons.glyphMap> = { temperature: 'thermometer', cardiac: 'heart', gait: 'footsteps', activity: 'walk', behavior: 'eye', ecg: 'pulse', multivariate: 'git-network' };
 
 export default function AiScreen() {
+  return <PlanGate feat="ai" tab><AiScreenBody /></PlanGate>;
+}
+
+function AiScreenBody() {
   const params = useLocalSearchParams<{ id?: string }>();
   const p = useTheme();
   const { t } = useI18n();

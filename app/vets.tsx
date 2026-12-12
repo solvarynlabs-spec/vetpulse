@@ -4,6 +4,8 @@ import { confirmAsk } from '@/components/Confirm';
 import { chooseVet, openThread, removeVet } from '@/services/share';
 import { useRouter } from 'expo-router';
 import { Avatar, Button, Card, Header, Notice, Pill, Row, Screen, SectionTitle, T } from '@/components/ui';
+import { PlanCard } from '@/components/PlanGate';
+import { useRights } from '@/services/billing';
 import { OsmMap, type MapData } from '@/components/map/OsmMap';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
@@ -27,6 +29,7 @@ export default function Vets() {
   const users = useApp((s) => s.users);
   const farms = useApp((s) => s.farms);
   const vetIds = useApp((s) => s.vetIds);
+  const { can } = useRights();
   const [busy, setBusy] = useState<string>();
   const [msg, setMsg] = useState<{ text: string; ok: boolean }>();
   const farm = farms.find((f) => me?.farmIds.includes(f.id));
@@ -67,7 +70,8 @@ export default function Vets() {
     <Screen>
       <Header title={t('vets.title')} subtitle={t('vets.sub')} />
       <View style={{ height: 260, borderRadius: 22, overflow: 'hidden' }}><OsmMap data={data} /></View>
-      {me?.role === 'breeder' && <Notice text={t('vets.shareInfo')} style={{ marginTop: 12 }} />}
+      {!can('vet') && <PlanCard feat="vet" />}
+      {me?.role === 'breeder' && can('vet') && <Notice text={t('vets.shareInfo')} style={{ marginTop: 12 }} />}
       {msg && <Notice tone={msg.ok ? 'success' : 'warning'} text={msg.text} style={{ marginTop: 8 }} />}
       <SectionTitle title={t('vets.list', { n: vets.length })} />
       {vets.map((v) => (
@@ -87,7 +91,7 @@ export default function Vets() {
           </Row>
           {me?.role === 'breeder' && (vetIds.includes(v.id)
             ? <Button small variant="ghost" icon="close-circle" title={t('vets.remove')} loading={busy === v.id} onPress={() => remove(v)} style={{ marginTop: 8 }} />
-            : <Button small variant="secondary" icon="add-circle" title={t('vets.choose')} loading={busy === v.id} disabled={!!busy} onPress={() => choose(v)} style={{ marginTop: 8 }} />)}
+            : can('vet') && <Button small variant="secondary" icon="add-circle" title={t('vets.choose')} loading={busy === v.id} disabled={!!busy} onPress={() => choose(v)} style={{ marginTop: 8 }} />)}
         </Card>
       ))}
       <Notice icon="information-circle-outline" text={t('vets.note')} />

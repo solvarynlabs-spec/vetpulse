@@ -388,7 +388,7 @@ export function EmptyState({ icon = 'leaf-outline', title, text, action, onActio
       </View>
       <T v="title" center>{title}</T>
       {!!text && <T v="small" center>{text}</T>}
-      {!!action && <Button title={action} onPress={onAction} small full={false} style={{ marginTop: 10 }} />}
+      {!!action && <Button title={action} onPress={onAction} small full={false} style={{ marginTop: 10, alignSelf: 'center' }} />}
     </View>
   );
 }

@@ -63,6 +63,7 @@ async function flush(): Promise<number> {
     } catch (e) {
       const code = Number(/HTTP (\d+)/.exec(String(e))?.[1] ?? 0);
       // refused for good (bad or forbidden): dropped, or it would block everything that follows. Otherwise: tried again later
+      if (code === 402) continue; // not in the current plan: kept, and sent once the plan allows it
       if (code < 400 || code >= 500 || [401, 408, 429].includes(code)) break;
     }
     useApp.setState({ syncQueue: useApp.getState().syncQueue.filter((x) => x.id !== op.id) });

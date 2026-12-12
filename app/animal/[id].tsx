@@ -16,6 +16,7 @@ import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useApp, uid } from '@/store';
 import { photoSource } from '@/data/photos';
+import { useRights } from '@/services/billing';
 import { exportPdf, html, reportShell } from '@/services/pdf';
 import { animalText } from '@/services/send';
 import { SendSheet, type SendContent } from '@/components/SendSheet';
@@ -43,6 +44,7 @@ export default function AnimalDetail() {
 }
 
 function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, setTab, sheet, setSheet, router, p, insets, t, fmt, isRTL, wil }: any) {
+  const { full, max } = useRights();
   const { latest, level, device, th } = useAnimalStatus(a);
   const [form, setForm] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string>();
@@ -77,6 +79,10 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
   };
 
   const toggleArchive = async () => {
+    if (a.archived && full('animals')) {
+      if (await confirmAsk({ title: t('lock.full'), message: t('lock.animals', { n: max.animals }), confirmLabel: t('lock.see') })) router.push('/profile/subscription');
+      return;
+    }
     if (await confirmAsk({ title: t(a.archived ? 'animal.unarchive' : 'animal.archive'), message: t(a.archived ? 'animal.unarchiveQ' : 'animal.archiveQ') })) { archive(a.id, !a.archived); haptic.warn(); }
   };
 

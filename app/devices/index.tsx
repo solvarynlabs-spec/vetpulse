@@ -4,6 +4,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@/components/icons';
 import { Button, Card, EmptyState, Header, Pill, ProgressBar, Row, Screen, SectionTitle, Sheet, T, haptic } from '@/components/ui';
 import { AnimalPicker } from '@/components/animal';
+import { PlanCard } from '@/components/PlanGate';
+import { useRights } from '@/services/billing';
 import { WifiPanel } from '@/components/WifiPanel';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
@@ -19,6 +21,7 @@ export default function Devices() {
   const devices = useApp((s) => s.devices);
   const animals = useApp((s) => s.animals);
   const pairDevice = useApp((s) => s.pairDevice);
+  const { full } = useRights();
   const [pairSheet, setPairSheet] = useState<Device | null>(null);
   const [pairAnimal, setPairAnimal] = useState<string | undefined>(params.pairFor);
   const stateColor = (s: Device['state']) => (s === 'connected' ? p.success : s === 'error' ? p.danger : p.textFaint);
@@ -59,6 +62,7 @@ export default function Devices() {
       {devices.length === 0 && <EmptyState icon="hardware-chip-outline" title={t('devices.empty')} text={t('devices.emptySub')} />}
 
       <SectionTitle title={t('devices.add')} />
+      {full('devices') && <PlanCard room="devices" />}
       <WifiPanel onAdded={(dev) => setPairSheet(dev)} />
 
       <Sheet visible={!!pairSheet} onClose={() => setPairSheet(null)} title={t('dev.pairTitle')}>

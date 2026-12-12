@@ -6,6 +6,8 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@/components/icons';
 import { Button, Chip, Header, Input, Notice, Row, Screen, T, haptic } from '@/components/ui';
+import { PlanCard } from '@/components/PlanGate';
+import { useRights } from '@/services/billing';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useApp, useCurrentUser, uid } from '@/store';
@@ -35,6 +37,8 @@ export default function AnimalEdit() {
     name: existing?.name ?? '', tag: existing?.tag ?? 'DZ ', species: existing?.species ?? ('cattle' as Species), breed: existing?.breed ?? '', sex: existing?.sex ?? ('F' as Sex),
     birthDate: existing?.birthDate ?? '', weight: existing ? String(existing.weightKg) : '', farmId: existing?.farmId ?? farms[0]?.id ?? '', group: existing?.group ?? '', photo: existing?.photo ?? '',
   });
+  const { full } = useRights();
+  const [blocked] = useState(!existing && full('animals')); // decided on opening: saving the last allowed animal must not show it
   const [errs, setErrs] = useState<Record<string, string>>({});
   const set = <K extends keyof typeof f>(k: K) => (v: (typeof f)[K]) => setF({ ...f, [k]: v });
 
@@ -71,6 +75,7 @@ export default function AnimalEdit() {
     router.replace(`/animal/${a.id}`);
   };
 
+  if (blocked) return <Screen><Header title={t('animals.add')} /><PlanCard room="animals" /></Screen>;
   return (
     <Screen>
       <Header title={existing ? t('animals.edit') : t('animals.add')} />

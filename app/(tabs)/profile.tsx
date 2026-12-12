@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -11,7 +11,6 @@ import { useTheme } from '@/theme';
 import { LANGS, useI18n } from '@/i18n';
 import { useApp, useCurrentUser } from '@/store';
 import { logout } from '@/services/auth';
-import { fetchPlan } from '@/services/billing';
 
 export default function Profile() {
   const router = useRouter();
@@ -27,7 +26,6 @@ export default function Profile() {
   const animalsCount = useApp((s) => s.animals.filter((a) => !a.archived).length);
   const alertsCount = useApp((s) => s.alerts.filter((a) => !a.read).length);
   const [askLogout, setAskLogout] = useState(false);
-  useEffect(() => { fetchPlan().catch(() => {}); }, []);
   if (!me) return null;
 
   const doLogout = () => { haptic.warn(); setAskLogout(true); };

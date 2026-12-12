@@ -1098,5 +1098,11 @@ const en: Record<string, string> = {
   'pay.no': "The payment did not go through. Your plan has not changed.",
   'pay.late': "The payment is not confirmed yet. Come back to this page in a few minutes.",
   'pay.err': "Payment is unavailable right now. Check your connection and try again.",
+  'lock.full': "Your plan is full",
+  'lock.feat': "This feature is part of the Pro plan.",
+  'lock.animals': "Your plan follows up to {n} animals. Choose a bigger plan, or archive an animal you no longer have.",
+  'lock.devices': "Your plan allows {n} devices. Choose a bigger plan to add more.",
+  'lock.farms': "Your plan allows one farm. The Cooperative plan lets you manage several.",
+  'lock.see': "See the plans",
 };
 export default en;

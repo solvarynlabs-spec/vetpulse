@@ -15,6 +15,7 @@ import { CvOverlay } from '@/components/CvOverlay';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { uid, useApp } from '@/store';
+import { PlanGate } from '@/components/PlanGate';
 import { analyzeImage, examineHealth, visionErrorKey } from '@/services/cv';
 import { declareFire } from '@/services/fire';
 import { isStation, photoUrl, stationPhoto, useStations } from '@/services/station';
@@ -25,6 +26,10 @@ import type { CvResult } from '@/types';
 type Tab = 'capture' | 'history' | 'compare';
 
 export default function CameraScreen() {
+  return <PlanGate feat="vision"><CameraPage /></PlanGate>;
+}
+
+function CameraPage() {
   const params = useLocalSearchParams<{ id?: string }>();
   const [tab, setTab] = useState<Tab>('capture');
   const [animalId, setAnimalId] = useState<string | undefined>(() => params.id ?? useApp.getState().animals.find((a) => a.deviceId && a.deviceId === useApp.getState().devices.find(isStation)?.id)?.id);

@@ -4,7 +4,10 @@
 
 The card is typed on the payment provider's page: no card number ever reaches this server. A plan starts only when the
 provider confirms the payment, by its signed call (/billing/webhook) or when we ask it (GET /billing).
-A plan bought in test mode stops counting as soon as the live key is set."""
+A plan bought in test mode stops counting as soon as the live key is set.
+
+The limits of the plans only apply once payment is configured: nobody is locked out of something they cannot buy.
+Alerts, fire, SMS and what is already recorded are never blocked, and vets pay nothing."""
 from __future__ import annotations
 
 import datetime as dt
@@ -30,6 +33,19 @@ router = APIRouter(prefix="/billing")
 
 PRICES = {"pro": 2900, "coop": 9900}  # DA for 30 days; the app shows the same prices but this table decides
 DAYS = 30
+ALL = ("ai", "vision", "reports", "vet")
+# the app shows the same table (src/services/billing.ts)
+LIMITS: dict[str, dict[str, Any]] = {
+    "free": {"animals": 10, "devices": 2, "farms": 1, "feats": ()},
+    "pro": {"animals": 200, "devices": 50, "farms": 1, "feats": ALL},
+    "coop": {"animals": 1500, "devices": 300, "farms": 10_000, "feats": ALL},
+}
+COUNT = {
+    "farms": "SELECT count(*) FROM farms WHERE owner_id = :u",
+    "animals": "SELECT count(*) FROM animals a JOIN farms f ON f.id = a.farm_id WHERE f.owner_id = :u AND NOT a.archived",
+    "devices": """SELECT (SELECT count(DISTINCT a.device_id) FROM animals a JOIN farms f ON f.id = a.farm_id WHERE f.owner_id = :u)
+                  + (SELECT count(*) FROM scales WHERE owner_id = :u AND NOT simulated)""",
+}
 
 
 def key() -> str | None:
@@ -75,6 +91,32 @@ async def active(db: AsyncSession, user_id: str):
         GROUP BY plan ORDER BY max(amount) DESC LIMIT 1"""), {"u": user_id, "l": is_live()})).first()
 
 
+def limited(user: dict[str, Any]) -> bool:
+    return key() is not None and user["role"] == "breeder"
+
+
+async def rights(db: AsyncSession, user: dict[str, Any]) -> dict[str, Any]:
+    now = await active(db, user["sub"])
+    return LIMITS[now.plan if now else "free"]
+
+
+def paid(feat: str):
+    """Route guard: 402 when the plan of this account does not include the feature."""
+    async def dep(user=Depends(current_user), db: AsyncSession = Depends(get_db)):
+        if limited(user) and feat not in (await rights(db, user))["feats"]:
+            raise HTTPException(402, "not in this plan")
+    return Depends(dep)
+
+
+async def room(db: AsyncSession, user: dict[str, Any], what: str) -> None:
+    """Before adding one more animal, device or farm. The lock makes simultaneous additions wait for each other."""
+    if not limited(user):
+        return
+    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:u))"), {"u": user["sub"]})
+    if (await db.execute(text(COUNT[what]), {"u": user["sub"]})).scalar() >= (await rights(db, user))[what]:
+        raise HTTPException(402, f"plan full: {what}")
+
+
 @router.get("")
 async def my_plan(user=Depends(current_user), db: AsyncSession = Depends(get_db)):
     """The plan of this account. Payments still waiting are checked with the provider: its own call may be late or lost."""
@@ -90,7 +132,7 @@ async def my_plan(user=Depends(current_user), db: AsyncSession = Depends(get_db)
     now = await active(db, user["sub"])
     last = (await db.execute(text("SELECT status FROM payments WHERE user_id = :u AND live = :l ORDER BY created_at DESC LIMIT 1"), mine)).scalar()
     return {"ready": key() is not None, "test": key() is not None and not is_live(), "plan": now.plan if now else "free",
-            "until": now.until.isoformat() if now else None, "last": last}
+            "until": now.until.isoformat() if now else None, "last": last, "limited": limited(user)}
 
 
 class BuyIn(BaseModel):

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
 import { Button, Card, Input, Notice, ProgressBar, Row, SectionTitle, T, haptic } from '@/components/ui';
 import { Ionicons } from '@/components/icons';
+import { useRights } from '@/services/billing';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useApp, uid } from '@/store';
@@ -47,6 +48,7 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
   const [err, setErr] = useState<string>();
   const [code, setCode] = useState('');
   const [cloudErr, setCloudErr] = useState<string>();
+  const { full, max } = useRights();
   const [adding, setAdding] = useState<string>();
 
   useEffect(() => { phoneNetwork().then(setNet); }, []);
@@ -61,6 +63,7 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
   };
 
   const add = async (d: WifiFound) => {
+    if (!known(d) && full('devices')) { haptic.error(); return setErr(t('lock.devices', { n: max.devices })); }
     setAdding(d.ip);
     try {
       const existing = known(d);
@@ -92,6 +95,7 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
     const c = cleanCode(code);
     setCloudErr(undefined);
     if (!CODE_RE.test(c)) { haptic.error(); return setCloudErr(t('st.codeBad')); }
+    if (!all.some((x) => x.id === c) && full('devices')) { haptic.error(); return setCloudErr(t('lock.devices', { n: max.devices })); }
     setAdding('cloud');
     try {
       const r = await fetchCloud(c);

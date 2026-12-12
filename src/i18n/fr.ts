@@ -1115,5 +1115,11 @@ const fr: Record<string, string> = {
   'pay.no': "Le paiement n’a pas abouti. Votre offre n’a pas changé.",
   'pay.late': "Le paiement n’est pas encore confirmé. Revenez sur cette page dans quelques minutes.",
   'pay.err': "Paiement indisponible pour le moment. Vérifiez votre connexion et réessayez.",
+  'lock.full': "Votre offre est complète",
+  'lock.feat': "Cette fonction fait partie de l’offre Pro.",
+  'lock.animals': "Votre offre permet de suivre {n} animaux. Passez à une offre plus grande, ou archivez un animal que vous n’avez plus.",
+  'lock.devices': "Votre offre permet {n} appareils. Passez à une offre plus grande pour en ajouter.",
+  'lock.farms': "Votre offre permet une seule ferme. L’offre Coopérative permet d’en gérer plusieurs.",
+  'lock.see': "Voir les offres",
 };
 export default fr;
