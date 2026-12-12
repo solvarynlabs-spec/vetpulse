@@ -5,6 +5,7 @@
 // Two ways to receive it: directly from /info on the same Wi-Fi (the app then relays it to the VetPulse server), or
 // from the server, where the station pushes the same JSON over the Internet (device.cloud = its code, VP-XXXXXXXX).
 // The backend applies the same validity rules: backend/app/station.py.
+import { Platform } from 'react-native';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useApp, useLive } from '@/store';
@@ -82,11 +83,17 @@ export function stitchEcg(prev: StationLive, j: StationJson): Pick<StationLive, 
   return { ecg, ecgEnd: end, fs, peaks };
 }
 
+const web = Platform.OS === 'web';
+/** The app opened from its https address (hosted version). */
+export const hostedPage = web && typeof window !== 'undefined' && window.location?.protocol === 'https:';
+/** An https page may only read http://<ip> in Chrome and Edge, once the user has allowed access to the local network. */
+const lan = (host: string) => (hostedPage ? { targetAddressSpace: /^(localhost|127\.)/.test(cleanHost(host)) ? 'loopback' : 'local' } : {}) as RequestInit;
+
 async function get(host: string, path: string, ms: number) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
-    const r = await fetch(`http://${cleanHost(host)}${path}`, { signal: ctrl.signal });
+    const r = await fetch(`http://${cleanHost(host)}${path}`, { signal: ctrl.signal, ...lan(host) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return (await r.json()) as unknown;
   } finally { clearTimeout(timer); }
@@ -105,6 +112,12 @@ interface CloudLive { ageMs: number | null; photo: number; station: StationJson 
 export const fetchCloud = (code: string, after = 0) => api<CloudLive>(`/stations/${code}/live?after=${after}`, { timeoutMs: 8000 });
 const fetchCloudPhoto = (code: string) => api<{ n: number; jpeg: string }>(`/stations/${code}/photo`, { timeoutMs: 10000 });
 const CLOUD_STALE_MS = 12_000; // the station pushes every 2 s
+
+/** /photo has no CORS header, a browser cannot read it: the same image is in the full document (GET /data). */
+async function lanPhoto(host: string): Promise<string | undefined> {
+  const b64 = ((await get(host, '/data', 10_000)) as { camera?: { image?: string } }).camera?.image;
+  return b64 ? `data:image/jpeg;base64,${b64}` : undefined;
+}
 
 export const tareStation = (d: Pick<Device, 'ip' | 'cloud'>) => (d.cloud ? api(`/stations/${d.cloud}/tare`, { method: 'POST' }) : get(d.ip ?? '', '/tare', 6000));
 /** `id` counts the images received by the C3: the URL only changes when there is a new photo. */
@@ -155,7 +168,7 @@ const relay = (animalId: string, j: StationJson, strip: number[]) => {
 };
 
 function watch(deviceId: string) {
-  let stopped = false, fails = 0, relayAt = 0, ecgAt = 0, patchAt = 0;
+  let stopped = false, fails = 0, relayAt = 0, ecgAt = 0, patchAt = 0, photoAt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tick = async () => {
     const d = useApp.getState().devices.find((x) => x.id === deviceId);
@@ -169,7 +182,14 @@ function watch(deviceId: string) {
         if (!c.station || !isStationJson(c.station) || c.ageMs == null || c.ageMs > CLOUD_STALE_MS) throw new Error('station-silent');
         j = c.station;
         if (c.photo && c.photo !== photoN) await fetchCloudPhoto(d.cloud).then((x) => { photo = `data:image/jpeg;base64,${x.jpeg}`; photoN = x.n; }).catch(() => {});
-      } else j = await fetchStation(d.ip!);
+      } else {
+        j = await fetchStation(d.ip!);
+        if (web && j.camera.image_bytes > 0 && j.id !== photoN && Date.now() - photoAt > 4000) {
+          photoAt = Date.now();
+          const n = j.id;
+          await lanPhoto(d.ip!).then((x) => { if (x) { photo = x; photoN = n; } }).catch(() => {});
+        }
+      }
       if (stopped) return;
       const now = Date.now();
       fails = 0;

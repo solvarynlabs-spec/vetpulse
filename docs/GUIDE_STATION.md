@@ -1,5 +1,15 @@
 # Guide de la station VetPulse
 
+## Essai rapide, sans reprogrammer les cartes
+
+Votre code actuel suffit si le téléphone ou le PC est sur le **même Wi-Fi que la station** :
+1. Ouvrez l'adresse de l'application avec **Chrome ou Edge** (pas Safari ni Firefox).
+2. Profil › Gestion des dispositifs › « Ajouter par adresse IP » : tapez l'adresse affichée sur l'écran.
+3. Quand le navigateur demande l'accès au réseau local, choisissez **Autoriser**.
+4. Choisissez l'animal et gardez l'application ouverte : c'est elle qui transmet les mesures au serveur.
+
+Pour suivre l'animal depuis un autre réseau, il faut le nouveau code et le code `VP-XXXXXXXX` (étapes suivantes).
+
 ## 1. Programmer les cartes (une seule fois)
 
 **ESP32-C3** : `firmware/vetpulse_station_c3/src/` (`main.cpp` + `secrets.h`)

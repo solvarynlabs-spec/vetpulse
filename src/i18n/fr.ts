@@ -383,6 +383,8 @@ const fr: Record<string, string> = {
   'wifi.manual': "Ajouter par adresse IP",
   'wifi.ipLabel': "Adresse IP de la station",
   'wifi.connect': "Se connecter",
+  'wifi.hostedHint': "L’adresse s’affiche en haut de l’écran de la station. Sur le même Wi-Fi qu’elle, avec Chrome ou Edge : acceptez l’accès au réseau local quand le navigateur le demande.",
+  'wifi.err.hosted': "La station ne répond pas. Vérifiez l’adresse, le même Wi-Fi que la station, et utilisez Chrome ou Edge en acceptant l’accès au réseau local. Sinon, ajoutez-la avec son code.",
   'wifi.manualHint': "L’adresse s’affiche en haut de l’écran OLED de la station.",
   'wifi.err.notOnLan': "Le téléphone n’est pas connecté à un réseau Wi-Fi.",
   'wifi.err.unreachable': "Aucune station VetPulse ne répond à cette adresse.",

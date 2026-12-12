@@ -366,6 +366,8 @@ const ar: Record<string, string> = {
   'wifi.manual': "الإضافة بعنوان IP",
   'wifi.ipLabel': "عنوان IP للمحطة",
   'wifi.connect': "اتصال",
+  'wifi.hostedHint': "يظهر العنوان أعلى شاشة المحطة. استخدم نفس شبكة Wi-Fi مع Chrome أو Edge واسمح بالوصول إلى الشبكة المحلية عندما يطلب المتصفح ذلك.",
+  'wifi.err.hosted': "المحطة لا تستجيب. تحقق من العنوان ومن نفس شبكة Wi-Fi، واستخدم Chrome أو Edge مع السماح بالوصول إلى الشبكة المحلية. وإلا أضفها برمزها.",
   'wifi.manualHint': "يظهر العنوان أعلى شاشة OLED للمحطة.",
   'wifi.err.notOnLan': "الهاتف غير متصل بشبكة Wi-Fi.",
   'wifi.err.unreachable': "لا توجد محطة VetPulse تستجيب على هذا العنوان.",

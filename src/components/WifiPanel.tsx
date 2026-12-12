@@ -6,13 +6,11 @@ import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useApp, uid } from '@/store';
 import { phoneNetwork, probe, scanLan, wifiErrorKey, type PhoneNet, type WifiFound } from '@/services/wifi';
-import { CODE_RE, cleanCode, fetchCloud, stationSensors } from '@/services/station';
+import { CODE_RE, cleanCode, fetchCloud, hostedPage, stationSensors } from '@/services/station';
 import type { Device } from '@/types';
 
 const native = Platform.OS !== 'web';
 const NAME = 'Station VetPulse';
-/** An https page may not open http://<ip>: on the hosted web app a station is always read through the server. */
-const hosted = !native && typeof window !== 'undefined' && window.location?.protocol === 'https:';
 
 function WifiWaves({ active }: { active: boolean }) {
   const p = useTheme();
@@ -85,8 +83,8 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
     setErr(undefined);
     if (!host.trim()) return;
     setAdding('manual');
-    try { const d = await probe(host); await add(d); setHost(''); }
-    catch (e) { haptic.error(); setErr(t(wifiErrorKey(e))); }
+    try { const d = await probe(host, hostedPage ? 30_000 : undefined); await add(d); setHost(''); }
+    catch (e) { haptic.error(); setErr(t(hostedPage ? 'wifi.err.hosted' : wifiErrorKey(e))); }
     finally { setAdding(undefined); }
   };
 
@@ -117,7 +115,14 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
         <Button small icon="link" title={t('wifi.connect')} loading={adding === 'cloud'} onPress={addCloud} disabled={!code.trim()} />
         <T v="caption" style={{ marginTop: 10 }}>{t('st.codeHint')}</T>
       </Card>
-      {!hosted && <>
+      <Card style={{ marginBottom: 12 }}>
+        <Row gap={10} style={{ marginBottom: 10 }}><Ionicons name="wifi" size={22} color={p.primary} /><T v="title" style={{ flex: 1 }}>{t('wifi.manual')}</T></Row>
+        <Input icon="globe-outline" label={t('wifi.ipLabel')} value={host} onChangeText={setHost} placeholder="192.168.100.41" autoCapitalize="none" keyboardType="url" />
+        {!!err && <Notice tone="danger" icon="alert-circle-outline" text={err} style={{ marginBottom: 10 }} />}
+        <Button small icon="link" title={t('wifi.connect')} loading={adding === 'manual'} onPress={manual} disabled={!host.trim()} />
+        <T v="caption" style={{ marginTop: 10 }}>{t(hostedPage ? 'wifi.hostedHint' : 'wifi.manualHint')}</T>
+      </Card>
+      {!hostedPage && <>
       <Card pad={14} style={{ marginBottom: 12 }}>
         <Row gap={12}>
           <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: onWifi ? p.primarySoft : p.warningSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -137,7 +142,6 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
         {scanning && <View style={{ alignSelf: 'stretch', marginBottom: 12 }}><ProgressBar value={progress} /></View>}
         <Button title={t('wifi.scan')} icon="search" onPress={scan} loading={scanning} disabled={!onWifi} />
       </Card>
-      {!!err && <Notice tone="danger" icon="alert-circle-outline" text={err} style={{ marginTop: 12 }} />}
 
       {found.length > 0 && <SectionTitle title={t('wifi.found', { n: found.length })} />}
       {found.map((d) => (
@@ -155,12 +159,6 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
         </Card>
       ))}
 
-      <SectionTitle title={t('wifi.manual')} />
-      <Card>
-        <Input icon="globe-outline" label={t('wifi.ipLabel')} value={host} onChangeText={setHost} placeholder="192.168.100.41" autoCapitalize="none" keyboardType="url" />
-        <Button small icon="link" title={t('wifi.connect')} loading={adding === 'manual'} onPress={manual} disabled={!host.trim()} />
-        <T v="caption" style={{ marginTop: 10 }}>{t('wifi.manualHint')}</T>
-      </Card>
       </>}
     </View>
   );

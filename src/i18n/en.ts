@@ -366,6 +366,8 @@ const en: Record<string, string> = {
   'wifi.manual': "Add by IP address",
   'wifi.ipLabel': "Station IP address",
   'wifi.connect': "Connect",
+  'wifi.hostedHint': "The address is at the top of the station’s screen. On the same Wi-Fi as the station, with Chrome or Edge: allow access to the local network when the browser asks.",
+  'wifi.err.hosted': "The station does not answer. Check the address, use the same Wi-Fi as the station, and Chrome or Edge with local network access allowed. Otherwise, add it with its code.",
   'wifi.manualHint': "The address is shown at the top of the station’s OLED screen.",
   'wifi.err.notOnLan': "The phone is not connected to a Wi-Fi network.",
   'wifi.err.unreachable': "No VetPulse station answers at this address.",
