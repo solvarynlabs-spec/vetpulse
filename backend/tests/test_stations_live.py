@@ -32,4 +32,20 @@ class T(unittest.TestCase):
         self.assertEqual((r["ecg_mv"], r["samples"], r["r_peaks_ms"]), ([1, 2], 2, [2000.0]))
 
 
+    def test_nearby(self):
+        import asyncio, time
+        from types import SimpleNamespace as N
+        from fastapi import HTTPException
+        from app.stations import LIVE, nearby
+        me = N(headers={"cf-connecting-ip": "1.1.1.1"}, client=None)
+        ask = lambda ip: asyncio.run(nearby(ip, me, {}))["code"]
+        t = time.time()
+        LIVE.update({"VP-A": Live(at=t, net="1.1.1.1", ip="192.168.1.5"), "VP-B": Live(at=t, net="2.2.2.2", ip="192.168.1.9"), "VP-C": Live(at=t - 60, net="1.1.1.1", ip="192.168.1.7")})
+        self.assertEqual(ask("192.168.1.5"), "VP-A")
+        for other in ("192.168.1.9", "192.168.1.7", "192.168.1.6"):  # another box, switched off, unknown
+            with self.assertRaises(HTTPException): ask(other)
+        LIVE["VP-D"] = Live(at=t, net="1.1.1.1")  # older firmware: does not say its address
+        self.assertEqual(ask("192.168.1.8"), "VP-D")
+
+
 unittest.main()

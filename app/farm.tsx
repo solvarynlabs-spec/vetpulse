@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@/components/icons';
 import { Button, Card, Chip, Field, Header, IconBtn, Input, Notice, Pill, Row, Screen, SectionTitle, Segmented, Sheet, T, haptic } from '@/components/ui';
+import { DateInput } from '@/components/DateInput';
 import { PlanCard } from '@/components/PlanGate';
 import { useRights } from '@/services/billing';
 import { FarmForm } from '@/components/FarmForm';
@@ -152,7 +153,7 @@ export default function FarmScreen() {
       <Sheet visible={!!vacc} onClose={() => setVacc(null)} title={t('farm.collectiveVacc')}>
         <T v="small" style={{ marginBottom: 12 }}>{t('farm.collectiveVaccSub', { g: vacc ?? '' })}</T>
         <Input label={t('animal.vaccine')} value={vaccName} onChangeText={setVaccName} placeholder="Entérotoxémie" />
-        <Input label={t('animal.nextDueYmd')} value={vaccNext} onChangeText={setVaccNext} placeholder="2027-06-01" />
+        <DateInput label={t('animal.nextDueYmd')} value={vaccNext} onChange={setVaccNext} />
         <Button title={t('farm.applyVacc')} icon="shield-checkmark" onPress={applyVacc} disabled={vaccName.trim().length < 3} />
       </Sheet>
     </Screen>

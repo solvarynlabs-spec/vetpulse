@@ -258,7 +258,7 @@ export function Input({ label, icon, coach, error, secure, style, hint, ...rest 
         <TextInput
           placeholderTextColor={p.textFaint}
           secureTextEntry={secure && !show}
-                    style={[{ flex: 1, color: p.text, fontSize: 15, fontFamily: fontFamily(lang, 400), textAlign: isRTL ? 'right' : 'left', minHeight: rest.multiline ? 80 : 48, textAlignVertical: rest.multiline ? 'top' : 'center' }, Platform.OS === 'web' ? ({ outlineStyle: 'none', colorScheme: p.dark ? 'dark' : 'light' } as object) : null, style]}
+                    style={[{ flex: 1, color: p.text, fontSize: 16 /* under 16 an iPhone zooms the page and cuts it */, fontFamily: fontFamily(lang, 400), textAlign: isRTL ? 'right' : 'left', minHeight: rest.multiline ? 80 : 48, textAlignVertical: rest.multiline ? 'top' : 'center' }, Platform.OS === 'web' ? ({ outlineStyle: 'none', colorScheme: p.dark ? 'dark' : 'light' } as object) : null, style]}
           {...rest}
           onFocus={(e) => { setFocus(true); eyes?.focus(icon ?? '', !!secure, rest.value ?? '', coach); rest.onFocus?.(e); }}
           onBlur={(e) => { setFocus(false); eyes?.blur(icon ?? '', rest.value ?? ''); rest.onBlur?.(e); }}

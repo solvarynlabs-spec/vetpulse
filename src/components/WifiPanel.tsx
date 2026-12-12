@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
 import { Button, Card, Input, Notice, ProgressBar, Row, SectionTitle, T, haptic } from '@/components/ui';
+import { confirmAsk } from '@/components/Confirm';
 import { Ionicons } from '@/components/icons';
+import { api } from '@/services/api';
 import { useRights } from '@/services/billing';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useApp, uid } from '@/store';
 import { phoneNetwork, probe, scanLan, wifiErrorKey, type PhoneNet, type WifiFound } from '@/services/wifi';
-import { CODE_RE, cleanCode, fetchCloud, hostedPage, ipBlocked, stationSensors } from '@/services/station';
+import { CODE_RE, cleanCode, cleanHost, fetchCloud, hostedPage, ipBlocked, stationSensors } from '@/services/station';
 import type { Device } from '@/types';
 
 const native = Platform.OS !== 'web';
@@ -86,13 +88,21 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
     setErr(undefined);
     if (!host.trim()) return;
     setAdding('manual');
+    if (ipBlocked) { // the browser of an iPhone refuses this address: the server finds the station on the same Internet box
+      try {
+        const r = await api<{ code: string }>(`/stations/nearby?ip=${encodeURIComponent(cleanHost(host))}`, { timeoutMs: 15000 });
+        setAdding(undefined);
+        if (await confirmAsk({ title: t('wifi.foundTitle', { c: r.code }), message: t('wifi.foundSub') })) { setHost(''); await addCloud(r.code); }
+      } catch { haptic.error(); setErr(t('wifi.err.ios')); setAdding(undefined); }
+      return;
+    }
     try { const d = await probe(host, hostedPage ? 30_000 : undefined); await add(d); setHost(''); }
     catch (e) { haptic.error(); setErr(t(hostedPage ? 'wifi.err.hosted' : wifiErrorKey(e))); }
     finally { setAdding(undefined); }
   };
 
-  const addCloud = async () => {
-    const c = cleanCode(code);
+  const addCloud = async (value = code) => {
+    const c = cleanCode(value);
     setCloudErr(undefined);
     if (!CODE_RE.test(c)) { haptic.error(); return setCloudErr(t('st.codeBad')); }
     if (!all.some((x) => x.id === c) && full('devices')) { haptic.error(); return setCloudErr(t('lock.devices', { n: max.devices })); }
@@ -116,18 +126,15 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
         <Row gap={10} style={{ marginBottom: 10 }}><Ionicons name="cloud-outline" size={22} color={p.primary} /><T v="title" style={{ flex: 1 }}>{t('st.addCode')}</T></Row>
         <Input icon="key-outline" label={t('st.code')} value={code} onChangeText={setCode} placeholder="VP-XXXXXXXX" autoCapitalize="characters" />
         {!!cloudErr && <Notice tone="danger" text={cloudErr} style={{ marginBottom: 10 }} />}
-        <Button small icon="link" title={t('wifi.connect')} loading={adding === 'cloud'} onPress={addCloud} disabled={!code.trim()} />
+        <Button small icon="link" title={t('wifi.connect')} loading={adding === 'cloud'} onPress={() => addCloud()} disabled={!code.trim()} />
         <T v="caption" style={{ marginTop: 10 }}>{t('st.codeHint')}</T>
       </Card>
       <Card style={{ marginBottom: 12 }}>
         <Row gap={10} style={{ marginBottom: 10 }}><Ionicons name="wifi" size={22} color={p.primary} /><T v="title" style={{ flex: 1 }}>{t('wifi.manual')}</T></Row>
-        {ipBlocked && <Notice tone="warning" icon="information-circle-outline" text={t('wifi.ios')} />}
-        {!ipBlocked && <>
         <Input icon="globe-outline" label={t('wifi.ipLabel')} value={host} onChangeText={setHost} placeholder="192.168.100.41" autoCapitalize="none" keyboardType="url" />
         {!!err && <Notice tone="danger" icon="alert-circle-outline" text={err} style={{ marginBottom: 10 }} />}
         <Button small icon="link" title={t('wifi.connect')} loading={adding === 'manual'} onPress={manual} disabled={!host.trim()} />
-        <T v="caption" style={{ marginTop: 10 }}>{t(hostedPage ? 'wifi.hostedHint' : 'wifi.manualHint')}</T>
-        </>}
+        <T v="caption" style={{ marginTop: 10 }}>{t(ipBlocked ? 'wifi.ios' : hostedPage ? 'wifi.hostedHint' : 'wifi.manualHint')}</T>
       </Card>
       {!hostedPage && <>
       <Card pad={14} style={{ marginBottom: 12 }}>

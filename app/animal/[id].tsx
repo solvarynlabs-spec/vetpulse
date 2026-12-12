@@ -16,6 +16,7 @@ import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useApp, uid } from '@/store';
 import { photoSource } from '@/data/photos';
+import { DateInput } from '@/components/DateInput';
 import { useRights } from '@/services/billing';
 import { exportPdf, html, reportShell } from '@/services/pdf';
 import { animalText } from '@/services/send';
@@ -289,7 +290,7 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
         )}
         {sheet === 'vacc' && (<>
           <Input label={t('animal.vaccine')} value={form.name ?? ''} onChangeText={f('name')} placeholder="Fièvre aphteuse" />
-          <Row gap={10}><View style={{ flex: 1 }}><Input label={t('animal.dateYmd')} value={form.date ?? ''} onChangeText={f('date')} placeholder={new Date().toISOString().slice(0, 10)} /></View><View style={{ flex: 1 }}><Input label={t('animal.nextDueYmd')} value={form.next ?? ''} onChangeText={f('next')} placeholder="2027-05-01" /></View></Row>
+          <Row gap={10}><View style={{ flex: 1 }}><DateInput label={t('animal.dateYmd')} value={form.date ?? ''} onChange={f('date')} /></View><View style={{ flex: 1 }}><DateInput label={t('animal.nextDueYmd')} value={form.next ?? ''} onChange={f('next')} /></View></Row>
           <Input label={t('animal.vet')} value={form.vet ?? ''} onChangeText={f('vet')} />
         </>)}
         {sheet === 'treat' && (<>
@@ -301,7 +302,7 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
         </>)}
         {sheet === 'event' && (<>
           <Input label={t('animal.event')} value={form.title ?? ''} onChangeText={f('title')} />
-          <Input label={t('animal.dateYmd')} value={form.date ?? ''} onChangeText={f('date')} placeholder={new Date().toISOString().slice(0, 10)} />
+          <DateInput label={t('animal.dateYmd')} value={form.date ?? ''} onChange={f('date')} />
           <Input label={t('animal.notes')} value={form.notes ?? ''} onChangeText={f('notes')} multiline />
         </>)}
         {sheet === 'allergy' && <Input label={t('animal.allergy')} value={form.allergy ?? ''} onChangeText={f('allergy')} placeholder="Pénicilline" />}
@@ -310,9 +311,9 @@ function Detail({ animal: a, farm, consultations, users, upsert, archive, tab, s
           <Row wrap gap={8} style={{ marginBottom: 14 }}>
             {(['open', 'inseminated', 'pregnant', 'lactating', 'dry', 'n/a'] as const).map((s) => <Chip key={s} label={t(`repro.${s}`)} active={(form.status || a.reproduction.status) === s} onPress={() => setForm({ ...form, status: s })} />)}
           </Row>
-          <Input label={t('repro.lastHeat') + ' (AAAA-MM-JJ)'} value={form.lastHeat ?? ''} onChangeText={f('lastHeat')} />
-          <Input label={t('repro.insemination') + ' (AAAA-MM-JJ)'} value={form.inseminationDate ?? ''} onChangeText={f('inseminationDate')} />
-          <Input label={t('repro.expected') + ' (AAAA-MM-JJ)'} value={form.expectedBirth ?? ''} onChangeText={f('expectedBirth')} />
+          <DateInput label={t('repro.lastHeat')} value={form.lastHeat ?? ''} onChange={f('lastHeat')} />
+          <DateInput label={t('repro.insemination')} value={form.inseminationDate ?? ''} onChange={f('inseminationDate')} />
+          <DateInput label={t('repro.expected')} value={form.expectedBirth ?? ''} onChange={f('expectedBirth')} />
           <Input label={t('repro.births')} value={form.births ?? ''} onChangeText={f('births')} keyboardType="number-pad" />
         </>)}
         {!!err && <Notice tone="danger" text={err} style={{ marginBottom: 12 }} />}

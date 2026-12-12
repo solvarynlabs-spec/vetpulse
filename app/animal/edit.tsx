@@ -6,6 +6,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@/components/icons';
 import { Button, Chip, Header, Input, Notice, Row, Screen, T, haptic } from '@/components/ui';
+import { DateInput } from '@/components/DateInput';
 import { PlanCard } from '@/components/PlanGate';
 import { useRights } from '@/services/billing';
 import { useTheme } from '@/theme';
@@ -103,10 +104,8 @@ export default function AnimalEdit() {
       <Row gap={8} style={{ marginBottom: 14 }}>
         {(['F', 'M'] as Sex[]).map((s) => <Chip key={s} icon={s === 'F' ? 'female' : 'male'} label={t(`sex.${s}`)} active={f.sex === s} onPress={() => set('sex')(s)} />)}
       </Row>
-      <Row gap={10}>
-        <View style={{ flex: 1 }}><Input label={t('animal.birthYmd')} value={f.birthDate} onChangeText={set('birthDate')} error={errs.birthDate} placeholder="2022-04-15" /></View>
-        <View style={{ width: 130 }}><Input label={t('animal.weightKg')} value={f.weight} onChangeText={set('weight')} error={errs.weight} keyboardType="decimal-pad" /></View>
-      </Row>
+      <DateInput ages label={t('animal.birthYmd')} value={f.birthDate} onChange={set('birthDate')} error={errs.birthDate} />
+      <Input label={t('animal.weightKg')} value={f.weight} onChangeText={set('weight')} error={errs.weight} keyboardType="decimal-pad" />
       <T v="caption" style={{ marginBottom: 6 }}>{t('animal.farm')}</T>
       <Row wrap gap={8} style={{ marginBottom: 6 }}>{farms.map((x) => <Chip key={x.id} icon="business-outline" label={x.name} active={f.farmId === x.id} onPress={() => set('farmId')(x.id)} />)}</Row>
       {!!errs.farm && <T v="caption" color={p.danger}>{errs.farm}</T>}

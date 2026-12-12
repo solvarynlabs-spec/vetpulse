@@ -48,9 +48,15 @@ class Live:
     tare: bool = False
     stored_at: float = 0.0
     ecg_stored_at: float = 0.0
+    net: str = ""       # public address the station pushes from
+    ip: str = ""        # its address on the farm Wi-Fi (recent firmware)
 
 
 LIVE: dict[str, Live] = {}
+
+
+def _net(req: Request) -> str:
+    return req.headers.get("cf-connecting-ip") or (req.client.host if req.client else "")
 
 
 def _live(code: str) -> Live:
@@ -138,6 +144,7 @@ async def push(code: str, req: Request, x_device_key: str = Header(...), db: Asy
     now = time.time()
     v = _live(code)
     absorb(v, p, now)
+    v.net, v.ip = _net(req), req.headers.get("x-local-ip", "")[:40]
     animals = [str(x) for x in (await db.execute(text("SELECT id FROM animals WHERE device_id = :c"), {"c": code})).scalars().all()]
     if now - v.stored_at >= STORE_EVERY_S:
         v.stored_at = now
@@ -166,6 +173,18 @@ async def _known(db: AsyncSession, code: str) -> None:
     ok = CODE_RE.match(code) and (await db.execute(text("SELECT 1 FROM devices WHERE id = :c AND model = 'VP-Station'"), {"c": code})).first()
     if not ok:
         raise HTTPException(404, "unknown station")
+
+
+@router.get("/nearby")
+async def nearby(ip: str, req: Request, user=Depends(current_user)):
+    """An iPhone cannot open http://<ip> from the site: the station at this address is found here, among those that
+    push from the same Internet box as the phone. The app then shows the code, to be compared with the screen."""
+    net, now = _net(req), time.time()
+    here = [(c, v) for c, v in LIVE.items() if net and v.net == net and now - v.at < 20]
+    found = [c for c, v in here if v.ip == ip] or [c for c, v in here if not v.ip]
+    if len(found) != 1:
+        raise HTTPException(404, "no station at this address")
+    return {"code": found[0]}
 
 
 @router.get("/{code}/live")

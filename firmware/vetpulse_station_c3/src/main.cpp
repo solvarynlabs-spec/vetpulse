@@ -988,6 +988,7 @@ int cloudPost(HTTPClient& http, WiFiClientSecure& tls, WiFiClient& plain, const 
   http.setTimeout(8000);
   http.addHeader("Content-Type", type);
   http.addHeader("X-Device-Key", cloudKey);
+  http.addHeader("X-Local-IP", WiFi.localIP().toString());  // ajout par adresse IP depuis un iPhone
   int rc = http.POST(data, len);
   if (rc > 0) {
     String a = http.getString();     // a lire meme si on l'ignore : la connexion est reutilisee
