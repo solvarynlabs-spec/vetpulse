@@ -223,8 +223,8 @@ function AnimalMonitor({ animal }: { animal: Animal }) {
 
       </>)}
 
-      <ParamCard icon="navigate" color="#0EA5E9" title={r.station ? 'GPS' : t('mon.moves')} value={r.station ? '' : (r.distanceM / 1000).toFixed(2)} unit={r.station ? '' : `km ${t('mon.today')}`} right={<T v="caption" color={p.primary} onPress={() => router.push({ pathname: '/map', params: { focus: animal.id } })}>{t('mon.openMap')} ›</T>}>
-        <T v="caption">GPS {r.lat.toFixed(5)}, {r.lng.toFixed(5)} · {fmt.time(r.t)}</T>
+      <ParamCard icon="navigate" color="#0EA5E9" title={r.station ? t('st.m.gps') : t('mon.moves')} value={r.station ? '' : (r.distanceM / 1000).toFixed(2)} unit={r.station ? '' : `km ${t('mon.today')}`} right={<T v="caption" color={p.primary} onPress={() => router.push({ pathname: '/map', params: { focus: animal.id } })}>{t('mon.openMap')} ›</T>}>
+        <T v="caption">{t('st.m.gps')} {r.lat.toFixed(5)}, {r.lng.toFixed(5)} · {fmt.time(r.t)}</T>
       </ParamCard>
     </View>
   );

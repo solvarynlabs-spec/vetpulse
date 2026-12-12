@@ -132,7 +132,7 @@ export function StationView({ d }: { d: Device }) {
       <SectionTitle title={t('st.camera')} />
       <StationPhoto live={live} host={d.cloud ? undefined : d.ip} />
 
-      <SectionTitle title="GPS" />
+      <SectionTitle title={t('st.m.gps')} />
       <Card>
         <Field label={t('st.gpsState')} value={gps ? t(`st.gps.${gps.status}`) : DASH} />
         <Field label={t('st.position')} value={gps?.latitude != null && gps.longitude != null ? `${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}` : DASH} />

@@ -47,7 +47,7 @@ export default function AiScreen() {
 
   return (
     <Screen>
-      <PageHero source={PHOTOS.vet_auscultation} eyebrow="VetPulse AI" title={t('ai.heroTitle')} subtitle={t('ai.sub')}>
+      <PageHero source={PHOTOS.vet_auscultation} eyebrow={t('plan.f.ai')} title={t('ai.heroTitle')} subtitle={t('ai.sub')}>
       </PageHero>
       <Notice tone="warning" icon="shield-half-outline" text={t('ai.disclaimer')} style={{ marginTop: 14, marginBottom: 10 }} />
       <Card pad={10} style={{ marginBottom: 6 }}>
@@ -64,7 +64,7 @@ export default function AiScreen() {
         </Card>
         <Card style={{ flex: 1 }} pad={12} onPress={() => router.push({ pathname: '/assistant', params: { id: id ?? '' } })}>
           <Ionicons name="chatbubble-ellipses" size={20} color={p.primary} />
-          <T v="bodyStrong" style={{ marginTop: 6 }}>VetAssistant</T>
+          <T v="bodyStrong" style={{ marginTop: 6 }}>{t('quick.assistant')}</T>
           <T v="caption">{t('ai.assistantSub')}</T>
         </Card>
       </Row>

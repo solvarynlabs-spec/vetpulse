@@ -161,7 +161,7 @@ export default function Assistant() {
       const replyId = uid('c');
       setTypingId(replyId);
       addChat({ id: replyId, role: 'assistant', text: r.text, date: new Date().toISOString(), animalId, engine: r.engine });
-      if (!WEB) AccessibilityInfo.announceForAccessibility(`VetAssistant : ${r.text.replace(/\*\*/g, '')}`);
+      if (!WEB) AccessibilityInfo.announceForAccessibility(`${t('quick.assistant')} : ${r.text.replace(/\*\*/g, '')}`);
       if (useApp.getState().settings.voice && r.speech) speak(r.speech.text, r.speech.lang);
     } finally { setThinking(false); }
   };
@@ -234,7 +234,7 @@ export default function Assistant() {
           <Ionicons name="chatbubble-ellipses" size={20} color="#fff" />
         </View>
         <View style={{ flex: 1 }}>
-          <T v="title">VetAssistant</T>
+          <T v="title">{t('quick.assistant')}</T>
           <T v="caption">{t('va.engineServer')}</T>
         </View>
         <IconBtn icon={voiceOn ? 'volume-high' : 'volume-mute-outline'} tone={voiceOn ? 'primary' : undefined} onPress={() => { haptic.tap(); if (voiceOn) stopSpeaking(); setSettings({ voice: !voiceOn }); }} label={t('va.voiceOut')} />
@@ -263,7 +263,7 @@ export default function Assistant() {
           const prev = chat[idx - 1];
           const lastOfGroup = !next || next.role !== m.role || +new Date(next.date) - +new Date(m.date) > GROUP_MS;
           const firstOfGroup = !prev || prev.role !== m.role || +new Date(m.date) - +new Date(prev.date) > GROUP_MS;
-          const who = mine ? t('va.you') : 'VetAssistant';
+          const who = mine ? t('va.you') : t('quick.assistant');
           const spoken = `${who} : ${(m.text || (m.audio ? t('va.voiceMsg') : m.image ? t('va.photoMsg') : '')).replace(/\*\*/g, '')}`;
           return (
             <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '86%', marginTop: idx === 0 ? 0 : firstOfGroup ? 12 : 3 }}>
