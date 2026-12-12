@@ -1023,5 +1023,7 @@ const en: Record<string, string> = {
   'vets.removeSub': "This veterinarian will no longer see your animals, alerts or measurements.",
   'vets.fail': "Not possible right now. Check your connection and that your farm has been created.",
   'vet.noBreeder': "No breeder has chosen you yet. As soon as a breeder chooses you in “My veterinarians”, their animals, alerts and measurements appear here.",
+  'session.ended': "Session ended: you no longer receive anything.",
+  'session.again': "Sign in again",
 };
 export default en;

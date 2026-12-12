@@ -8,7 +8,7 @@ import { SPECIES_DEFAULT_PHOTO } from '@/data/photos';
 import { useApp } from '@/store';
 import type { Alert, Animal, Appointment, Consultation, Device, Farm, FireEvent, Message, Role, Thresholds, User } from '@/types';
 import { tk } from './alerts';
-import { api, flushQueue, getToken, setToken } from './api';
+import { api, flushQueue, getToken, setToken, useSession } from './api';
 import { notify } from './notify';
 import { CODE_RE } from './station';
 
@@ -140,9 +140,10 @@ export function useSharing(userId?: string) {
   useEffect(() => {
     if (!userId) return;
     version = '';
-    let busy = false;
+    let busy = false, ticks = 0;
     const tick = async () => {
-      if (busy || !getToken()) return;
+      if (!getToken()) { if (++ticks > 1) useSession.setState({ expired: true }); return; } // the first time, it may still be loading
+      if (busy) return;
       busy = true;
       try {
         const { checks } = useApp.getState();

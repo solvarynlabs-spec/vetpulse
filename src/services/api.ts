@@ -1,9 +1,13 @@
 // HTTP + JSON client for the VetPulse server (/backend): stations POST their readings to the server,
 // the app reads them back with plain GET requests.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
 import { useApp } from '@/store';
 import { withSmallPhoto } from './photo';
 import type { Reading } from '@/types';
+
+/** The server no longer knows this session: nothing is sent or received until the user signs in again. */
+export const useSession = create<{ expired: boolean }>()(() => ({ expired: false }));
 
 let token: string | null = null;
 AsyncStorage.getItem('vp-token').then((t) => { token = t; }).catch(() => {});
@@ -12,6 +16,7 @@ export const getToken = () => token;
 
 export function setToken(t: string | null) {
   token = t;
+  useSession.setState({ expired: false });
   if (t) AsyncStorage.setItem('vp-token', t).catch(() => {});
   else AsyncStorage.removeItem('vp-token').catch(() => {});
 }
@@ -28,6 +33,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers ?? {}) },
       body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
     });
+    if (res.status === 401 && token && !/^\/auth\/(?!refresh)/.test(path)) useSession.setState({ expired: true });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as T;
   } finally {

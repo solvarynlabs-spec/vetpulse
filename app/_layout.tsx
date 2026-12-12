@@ -19,6 +19,7 @@ import { useTelemetryEngine } from '@/services/engine';
 import { useStationLinks } from '@/services/station';
 import { usePeriodicChecks } from '@/services/checks';
 import { useSharing } from '@/services/share';
+import { SessionBar } from '@/components/SessionBar';
 import { initNotifications } from '@/services/notify';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -56,6 +57,7 @@ function Shell() {
         <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       </Stack>
+      {!!userId && <SessionBar />}
       <ConfirmHost />
       {!!userId && <NotificationBanner />}
       {splash && <SplashView onDone={onSplashDone} />}

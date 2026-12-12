@@ -1040,5 +1040,7 @@ const fr: Record<string, string> = {
   'vets.removeSub': "Ce vétérinaire ne verra plus vos animaux, vos alertes ni vos mesures.",
   'vets.fail': "Impossible pour le moment. Vérifiez votre connexion et que votre exploitation est créée.",
   'vet.noBreeder': "Aucun éleveur ne vous a encore choisi. Dès qu'un éleveur vous choisit dans « Mes vétérinaires », ses animaux, ses alertes et ses mesures arrivent ici.",
+  'session.ended': "Session terminée : vous ne recevez plus rien.",
+  'session.again': "Se reconnecter",
 };
 export default fr;
