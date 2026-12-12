@@ -1,141 +1,103 @@
-import React, { useRef, useState } from 'react';
-import { Animated, FlatList, Platform, Pressable, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LivingPhoto, NIGHT, PillButton, Reveal, Serif } from '@/components/Cinema';
 import { Ionicons } from '@/components/icons';
-import { PHOTOS } from '@/data/photos';
-import { Button, T, haptic, type IonName } from '@/components/ui';
 import { Logo } from '@/components/Logo';
-import { useTheme } from '@/theme';
+import { T, haptic, type IonName } from '@/components/ui';
+import { PHOTOS } from '@/data/photos';
 import { LANGS, useI18n } from '@/i18n';
 import { useApp } from '@/store';
 
-// Each slide: a round photo in the brand's emerald panel, with two "live reading" chips like the app shows.
-const SLIDES: { img: number; side?: [number, number]; k: number; chips: [{ icon: IonName; text: string; color: string }, { icon: IonName; text: string; color: string }] }[] = [
-  { img: PHOTOS.vet_auscultation, k: 1, chips: [{ icon: 'heart', text: '72 bpm', color: '#E11D48' }, { icon: 'thermometer', text: '38.6 °C', color: '#EA580C' }] },
-  { img: PHOTOS.station_ecg, side: [PHOTOS.station_montage, PHOTOS.station_ecran], k: 2, chips: [{ icon: 'wifi', text: 'Wi-Fi', color: '#0284C7' }, { icon: 'pulse', text: 'ECG', color: '#E11D48' }] },
-  { img: PHOTOS.vet_field, k: 3, chips: [{ icon: 'sparkles', text: '@onb.chip.ai', color: '#7C3AED' }, { icon: 'medkit', text: '@onb.chip.vet', color: '#059669' }] },
+// The same scene as the opening screen, then the station, then the vet: the photos melt into each other.
+const SLIDES: { img: number; wide?: number; from: number; tall?: number; position?: React.ComponentProps<typeof LivingPhoto>['position']; chips: { icon: IonName; text: string; color: string }[] }[] = [
+  { img: PHOTOS.cow_jersey, wide: PHOTOS.herd_sunset, from: 0.34, chips: [{ icon: 'heart', text: '\u200E72 bpm', color: '#FB7185' }, { icon: 'thermometer', text: '\u200E38.6 °C', color: '#FDBA74' }] },
+  { img: PHOTOS.station_montage, from: 0.3, tall: 0.66, chips: [{ icon: 'wifi', text: 'Wi-Fi', color: '#7DD3FC' }, { icon: 'pulse', text: 'ECG', color: '#6EE7B7' }, { icon: 'navigate', text: 'GPS', color: '#FDE68A' }] },
+  { img: PHOTOS.vet_team, from: 0.32, tall: 0.64, position: { left: '76%', top: '50%' }, chips: [{ icon: 'sparkles', text: '@onb.chip.ai', color: '#C4B5FD' }, { icon: 'medkit', text: '@onb.chip.vet', color: '#6EE7B7' }] },
 ];
-
-function Chip({ icon, text, color, style }: { icon: IonName; text: string; color: string; style: object }) {
-  return (
-    <View style={[{ position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99, backgroundColor: '#fff',
-      shadowColor: '#022C22', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 }, style]}>
-      <Ionicons name={icon} size={15} color={color} />
-      <T v="bodyStrong" color="#0F172A" style={{ fontSize: 13.5 }}>{text}</T>
-    </View>
-  );
-}
 
 export default function Onboarding() {
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const p = useTheme();
   const { t, lang } = useI18n();
   const setSettings = useApp((s) => s.setSettings);
   const [i, setI] = useState(0);
-  const list = useRef<FlatList>(null);
-  const x = useRef(new Animated.Value(0)).current;
+  const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [x] = useState(() => new Animated.Value(0));
+  const [pageH, setPageH] = useState(0); // measured: on the web a paged list does not stretch its pages
+  const last = i === SLIDES.length - 1;
 
-  const panelH = Math.round(Math.min(height * 0.56, 520));
-  const photo = Math.round(Math.min(width * 0.6, panelH * 0.58, 300));
+  const leave = (to: '/(auth)/login' | '/(auth)/role' | '/(auth)/register') => { useApp.setState({ onboarded: true }); haptic.success(); router.replace(to); };
+  const goTo = (n: number) => { pager.current?.scrollTo({ x: n * width, animated: true }); setI(n); };
+  // after a rotation or a window resize, the current page stays the current page
+  useEffect(() => { pager.current?.scrollTo({ x: i * width, animated: false }); }, [width]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const size = Math.round(Math.min(width * 0.112, height * 0.056, 58));
   const tr = (s: string) => (s.startsWith('@') ? t(s.slice(1)) : s);
-
-  const finish = () => { useApp.setState({ onboarded: true }); haptic.success(); router.replace('/(auth)/login'); };
-  const next = () => {
-    if (i >= SLIDES.length - 1) return finish();
-    list.current?.scrollToIndex({ index: i + 1, animated: true });
-    setI(i + 1);
-  };
+  const on = (n: number) => x.interpolate({ inputRange: [(n - 1) * width, n * width, (n + 1) * width], outputRange: [0, 1, 0], extrapolate: 'clamp' });
 
   return (
-    <View style={{ flex: 1, backgroundColor: p.bg }}>
-      {/* emerald panel behind the slides (stays still while the pages move) */}
-      <LinearGradient colors={['#10B981', '#047857']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={{ position: 'absolute', left: 0, right: 0, top: 0, height: panelH, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden' }}>
-        {/* the heartbeat of the logo, as a faint watermark */}
-        <Svg width="100%" height={120} viewBox="0 0 400 120" preserveAspectRatio="none" style={{ position: 'absolute', top: panelH * 0.5 - 40 }}>
-          <Path d="M0 70 H30 L42 82 L60 20 L78 108 L90 70 H310 L322 82 L340 20 L358 108 L370 70 H400" stroke="rgba(255,255,255,0.16)" strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </Svg>
-      </LinearGradient>
+    <View style={{ flex: 1, backgroundColor: NIGHT }}>
+      <StatusBar style="light" />
+      {SLIDES.map((s, n) => (
+        <Animated.View key={n} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: on(n) }}>
+          <LivingPhoto source={s.img} wide={s.wide} from={s.from} tall={s.tall} position={s.position} dust={n === 0} />
+        </Animated.View>
+      ))}
 
-      <Animated.FlatList
-        ref={list as never}
-        data={SLIDES}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(s) => String(s.k)}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: false })}
-        onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / width))}
-        getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-        renderItem={({ item, index }) => {
-          const range = [(index - 1) * width, index * width, (index + 1) * width];
-          return (
-            <View style={{ width }}>
-              <View style={{ height: panelH, alignItems: 'center', justifyContent: 'center', paddingTop: 40 }}>
-                <Animated.View style={{ width: photo, height: photo, transform: [{ scale: x.interpolate({ inputRange: range, outputRange: [0.82, 1, 0.82], extrapolate: 'clamp' }) }] }}>
-                  <View style={{ width: photo, height: photo, borderRadius: photo / 2, borderWidth: 6, borderColor: 'rgba(255,255,255,0.92)', overflow: 'hidden', backgroundColor: '#065F46' }}>
-                    <Image source={item.img} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-                  </View>
-                  {item.side?.map((src, n) => (
-                    <View key={n} style={{ position: 'absolute', bottom: -photo * 0.1, [n ? 'right' : 'left']: -photo * 0.22, width: photo * 0.46, height: photo * 0.46, borderRadius: photo * 0.23, borderWidth: 5, borderColor: '#fff', overflow: 'hidden', backgroundColor: '#065F46' }}>
-                      <Image source={src} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+      <View style={{ flex: 1, direction: 'ltr' } as object} onLayout={(e) => setPageH(e.nativeEvent.layout.height)}>
+        <Animated.ScrollView ref={pager as never} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={16} style={{ flex: 1 }}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: false, listener: (e: { nativeEvent: { contentOffset: { x: number } } }) => setI(Math.max(0, Math.min(SLIDES.length - 1, Math.round(e.nativeEvent.contentOffset.x / width)))) })}>
+          {SLIDES.map((s, n) => (
+            <View key={n} style={{ width, height: pageH || undefined, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 26, paddingBottom: 24 }}>
+              <Animated.View style={{ width: '100%', maxWidth: 620, alignItems: 'center', opacity: on(n), transform: [{ translateX: x.interpolate({ inputRange: [(n - 1) * width, n * width, (n + 1) * width], outputRange: [60, 0, -60], extrapolate: 'clamp' }) }] }}>
+                <Reveal kind="pop" delay={n ? 0 : 250} style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+                  {s.chips.map((c) => (
+                    <View key={c.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, backgroundColor: 'rgba(5,20,16,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(10px)' } as object) : null) }}>
+                      <Ionicons name={c.icon} size={14} color={c.color} />
+                      <T v="caption" color="#fff">{tr(c.text)}</T>
                     </View>
                   ))}
-                  <Chip {...item.chips[0]} text={tr(item.chips[0].text)} style={{ top: photo * 0.06, right: -photo * 0.2 }} />
-                  <Chip {...item.chips[1]} text={tr(item.chips[1].text)} style={item.side ? { top: photo * 0.06, left: -photo * 0.2 } : { bottom: photo * 0.04, left: -photo * 0.2 }} />
-                </Animated.View>
-              </View>
-              <Animated.View style={{ paddingHorizontal: 26, paddingTop: 28, width: '100%', maxWidth: 560, alignSelf: 'center',
-                opacity: x.interpolate({ inputRange: range, outputRange: [0, 1, 0], extrapolate: 'clamp' }) }}>
-                <T v="h1" style={{ fontSize: 27, lineHeight: 34 }}>{t(`onb.${item.k}.title`)}</T>
-                <T v="body" color={p.textMuted} style={{ marginTop: 10 }}>{t(`onb.${item.k}.text`)}</T>
+                </Reveal>
+                <Reveal delay={n ? 0 : 400}>
+                  <Serif size={size} center>{t(`welcome.${n + 1}.a`)}</Serif>
+                  <Serif size={size} center glow>{t(`welcome.${n + 1}.b`)}</Serif>
+                </Reveal>
+                <Reveal delay={n ? 0 : 560} style={{ marginTop: 12 }}><T v="body" center color="rgba(255,255,255,0.66)" style={{ maxWidth: 440 }}>{t(`welcome.${n + 1}.text`)}</T></Reveal>
               </Animated.View>
             </View>
-          );
-        }}
-      />
+          ))}
+        </Animated.ScrollView>
+      </View>
 
-      <SafeAreaView style={{ position: 'absolute', top: 0, left: 0, right: 0 }} edges={['top']} pointerEvents="box-none">
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10 }}>
-          <Logo width={116} white />
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            {LANGS.map((l) => (
-              <Pressable key={l.code} onPress={() => setSettings({ lang: l.code })} accessibilityRole="button" accessibilityState={{ selected: lang === l.code }}
-                style={{ minWidth: 36, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 99, alignItems: 'center', backgroundColor: lang === l.code ? '#fff' : 'rgba(255,255,255,0.2)' }}>
-                <T v="caption" color={lang === l.code ? '#047857' : '#fff'} style={{ fontWeight: '700' }}>{l.code.toUpperCase()}</T>
-              </Pressable>
-            ))}
-          </View>
+      <Reveal delay={700} style={{ paddingHorizontal: 26, paddingBottom: insets.bottom + 18, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 7, marginBottom: 18, direction: 'ltr' } as object}>
+          {SLIDES.map((_, n) => (
+            <Pressable key={n} hitSlop={10} onPress={() => goTo(n)} accessibilityLabel={`${n + 1} / ${SLIDES.length}`}>
+              <View style={{ height: 5, borderRadius: 3, width: n === i ? 26 : 5, backgroundColor: n === i ? '#fff' : 'rgba(255,255,255,0.35)' }} />
+            </Pressable>
+          ))}
         </View>
-      </SafeAreaView>
+        <PillButton title={t(last ? 'onb.start' : 'onb.next')} icon="arrow-forward" onPress={() => (last ? leave('/(auth)/register') : goTo(i + 1))} />
+        <Pressable accessibilityRole="button" onPress={() => leave('/(auth)/login')} style={{ height: 46, alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
+          <T v="small" center color="rgba(255,255,255,0.5)">{t('welcome.have')} <T v="small" color="rgba(255,255,255,0.92)">{t('auth.login')}</T></T>
+        </Pressable>
+      </Reveal>
 
-      <SafeAreaView edges={['bottom']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} pointerEvents="box-none">
-        <View style={{ paddingHorizontal: 24, paddingBottom: Platform.OS === 'web' ? 28 : 12, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-          <View style={{ flexDirection: 'row', gap: 6, marginBottom: 20 }}>
-            {SLIDES.map((s, k) => (
-              <Animated.View key={s.k} style={{ height: 6, borderRadius: 3, backgroundColor: k === i ? p.primary : p.border,
-                width: x.interpolate({ inputRange: [(k - 1) * width, k * width, (k + 1) * width], outputRange: [6, 26, 6], extrapolate: 'clamp' }) }} />
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            {i < SLIDES.length - 1 ? (
-              <>
-                <Pressable onPress={finish} style={{ paddingHorizontal: 14, height: 52, justifyContent: 'center' }}>
-                  <T v="bodyStrong" color={p.textMuted}>{t('onb.skip')}</T>
-                </Pressable>
-                <Button title={t('onb.next')} icon="arrow-forward" onPress={next} style={{ flex: 1 }} />
-              </>
-            ) : (
-              <Button title={t('onb.start')} icon="checkmark-circle" onPress={finish} style={{ flex: 1 }} />
-            )}
-          </View>
+      <Reveal kind="drop" delay={250} style={{ position: 'absolute', top: insets.top + 14, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Logo width={118} white />
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {LANGS.map((l) => (
+            <Pressable key={l.code} onPress={() => setSettings({ lang: l.code })} accessibilityRole="button" accessibilityState={{ selected: lang === l.code }}
+              style={{ minWidth: 38, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 99, alignItems: 'center', backgroundColor: lang === l.code ? '#fff' : 'rgba(5,20,16,0.5)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' }}>
+              <T v="caption" color={lang === l.code ? '#0B1512' : '#fff'}>{l.code.toUpperCase()}</T>
+            </Pressable>
+          ))}
         </View>
-      </SafeAreaView>
+      </Reveal>
     </View>
   );
 }

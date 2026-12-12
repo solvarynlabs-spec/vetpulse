@@ -12,6 +12,8 @@ import * as WebBrowser from 'expo-web-browser';
 WebBrowser.maybeCompleteAuthSession();
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
 import { Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold } from '@expo-google-fonts/cairo';
+import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
+import { PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { ThemeProvider, useTheme } from '@/theme';
 import { useApp } from '@/store';
 import { applyDirection } from '@/i18n';
@@ -66,10 +68,10 @@ function Shell() {
 }
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold });
+  const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold, Amiri_400Regular, Amiri_700Bold, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic });
   const hydrated = useApp((s) => s.hydrated);
   useEffect(() => { if (loaded && hydrated) SplashScreen.hideAsync().catch(() => {}); }, [loaded, hydrated]);
-  if (!loaded || !hydrated) return <View style={{ flex: 1, backgroundColor: '#0F172A' }} />;
+  if (!loaded || !hydrated) return <View style={{ flex: 1, backgroundColor: '#030A08' }} />;
   return (
     <SafeAreaProvider>
       <ThemeProvider>
