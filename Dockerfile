@@ -8,7 +8,9 @@ COPY app.json tsconfig.json metro.config.js ./
 COPY app ./app
 COPY src ./src
 COPY assets ./assets
-RUN npx expo export -p web --output-dir /web
+# few workers: the build machine has many cores but little memory
+ENV CI=1 NODE_OPTIONS=--max-old-space-size=1536
+RUN npx expo export -p web --output-dir /web --max-workers 1
 
 FROM python:3.12-slim
 WORKDIR /srv
