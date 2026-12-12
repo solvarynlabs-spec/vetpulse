@@ -56,7 +56,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#030A08"
+      "backgroundColor": "#053B2C"
     },
     "experiments": {
       "typedRoutes": false

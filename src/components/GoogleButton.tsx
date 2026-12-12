@@ -31,7 +31,7 @@ function Face({ onPress, loading }: { onPress: () => void; loading?: boolean }) 
       accessibilityRole="button"
       accessibilityLabel={t('auth.google')}
       style={{
-        height: 52, borderRadius: 16, borderWidth: 1.5, borderColor: pressed ? '#4285F4' : p.border, backgroundColor: p.surface,
+        height: p.cinema ? 60 : 52, borderRadius: p.cinema ? 30 : 16, borderWidth: 1.5, borderColor: pressed ? '#4285F4' : p.border, backgroundColor: p.surface,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, transform: [{ scale: pressed ? 0.98 : 1 }],
       }}
     >

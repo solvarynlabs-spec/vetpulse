@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { AuthScene } from '@/components/AuthScene';
+import { Big } from '@/components/Cinema';
 import { Ionicons } from '@/components/icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Header, Notice, T, haptic } from '@/components/ui';
+import { Button, Notice, T, haptic } from '@/components/ui';
 import { useTheme, shadow } from '@/theme';
 import { useI18n } from '@/i18n';
 import { PHOTOS } from '@/data/photos';
@@ -17,7 +18,7 @@ import type { Role } from '@/types';
 export default function RoleSelect() {
   const router = useRouter();
   const p = useTheme();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const params = useLocalSearchParams<{ google?: string }>();
   const [role, setR] = useState<Role>('breeder');
   const [loading, setLoading] = useState(false);
@@ -52,25 +53,21 @@ export default function RoleSelect() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 20, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-        <Header title="" />
-        <T v="h1">{t('role.title')}</T>
-        <T v="body" color={p.textMuted} style={{ marginTop: 6, marginBottom: 20 }}>{t('role.sub')}</T>
+    <AuthScene hello={t('vet.hiRole')} error={err} back title={t('scene.role.a')} glow={t('scene.role.b')} subtitle={t('role.sub')}>
         {options.map((o) => {
           const on = role === o.key;
           return (
-            <Pressable key={o.key} onPress={() => { haptic.tap(); setR(o.key); }} style={[{ borderRadius: 24, overflow: 'hidden', marginBottom: 16, borderWidth: 3, borderColor: on ? p.primary : 'transparent', backgroundColor: p.surface }, shadow(p, 2)]}>
+            <Pressable key={o.key} onPress={() => { haptic.tap(); setR(o.key); }} style={[{ borderRadius: 24, overflow: 'hidden', marginBottom: 16, borderWidth: 1.5, borderColor: on ? p.primary : p.border, backgroundColor: p.surface }, shadow(p, 2)]}>
               <View style={{ height: 130 }}>
                 <Image source={PHOTOS[o.img]} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-                <LinearGradient colors={['transparent', 'rgba(15,23,42,0.85)']} style={{ position: 'absolute', inset: 0 } as any} />
-                <View style={{ position: 'absolute', left: 16, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <LinearGradient colors={['transparent', 'rgba(5,59,44,0.92)']} style={{ position: 'absolute', inset: 0 } as any} />
+                <View style={{ position: 'absolute', left: 16, right: 16, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={o.icon} size={20} color="#fff" />
+                    <Ionicons name={o.icon} size={20} color={p.onPrimary} />
                   </View>
-                  <T v="h2" color="#fff">{t(`role.${o.key}`)}</T>
+                  <Big size={34} ar={lang === 'ar'} color={on ? '#6EE7B7' : '#fff'} style={{ flex: 1 }}>{t(`role.${o.key}`)}</Big>
+                  {on && <Ionicons name="checkmark-circle" size={28} color="#6EE7B7" />}
                 </View>
-                {on && <Ionicons name="checkmark-circle" size={30} color="#10B981" style={{ position: 'absolute', top: 12, right: 12 }} />}
               </View>
               <View style={{ padding: 16, gap: 8 }}>
                 {o.feats.map((f) => (
@@ -85,7 +82,6 @@ export default function RoleSelect() {
         })}
         {!!err && <Notice tone="danger" text={err} style={{ marginBottom: 12 }} />}
         <Button title={t('common.continue')} icon="arrow-forward" onPress={submit} loading={loading} />
-      </ScrollView>
-    </SafeAreaView>
+    </AuthScene>
   );
 }

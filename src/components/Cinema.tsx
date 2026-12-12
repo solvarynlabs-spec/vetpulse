@@ -1,14 +1,15 @@
-// Cinematic look of the opening, welcome and subscription screens: a living photo, an elegant serif title, a heartbeat of light.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+// Look of the opening, welcome and sign-in screens: living photo, huge condensed capitals sliding in, green and white, like the app.
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Platform, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image, type ImageContentPosition } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
-import { Ionicons } from '@/components/icons';
-import { T, haptic, type IonName } from '@/components/ui';
 import { useI18n } from '@/i18n';
 
-export const NIGHT = '#030A08';
+export const NIGHT = '#053B2C';
+export const EMERALD = '#059669';
+export const LIGHT = '#34D399';
+export const MINT = '#D1FAE5';
+export const INK = '#06402F';
 const native = Platform.OS !== 'web';
 const EXPO = Easing.bezier(0.16, 1, 0.3, 1);
 
@@ -38,41 +39,49 @@ export function Reveal({ play = true, delay = 0, kind = 'up', style, children }:
   );
 }
 
-/** Serif title; `glow`: the words in golden light. Arabic has its own classical face (Amiri). */
-export function Serif({ size = 46, glow, color = '#fff', center, style, children }: { size?: number; glow?: boolean; color?: string; center?: boolean; style?: StyleProp<TextStyle>; children: React.ReactNode }) {
+export type Line = { text: string; hot?: boolean; end?: boolean };
+/** Huge condensed capitals; the lines slide in from opposite sides, `hot` ones in green. */
+export function Headline({ lines, size = 64, play = true, delay = 0, color = '#fff', hotColor = LIGHT, style }: { lines: Line[]; size?: number; color?: string; hotColor?: string; play?: boolean; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const { width } = useWindowDimensions();
+  // the longest line always fits (average width of a letter: half the size)
+  const fit = Math.round(Math.min(size, (Math.min(width, 620) - 48) / (0.485 * Math.max(...lines.map((l) => l.text.length)))));
+  return <View style={[{ width: '100%' }, style]}>{lines.map((l, i) => <Slide key={i} {...l} color={l.hot ? hotColor : color} size={fit} play={play} delay={delay + i * 130} from={i % 2 ? 1 : -1} />)}</View>;
+}
+
+function Slide({ text, color, end, size, play, delay, from }: Line & { color: string; size: number; play: boolean; delay: number; from: number }) {
   const { lang } = useI18n();
-  const ar = lang === 'ar';
+  return <Rise play={play} delay={delay} from={from} end={end}><Big size={size} color={color} ar={lang === 'ar'}>{text}</Big></Rise>;
+}
+
+/** Slides in from one side of the screen (-1 left, 1 right). */
+export function Rise({ play = true, delay = 0, from, end, children }: { play?: boolean; delay?: number; from: number; end?: boolean; children: React.ReactNode }) {
+  const { width } = useWindowDimensions();
+  const still = useReduceMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!play) return;
+    if (still) { v.setValue(1); return; }
+    const a = Animated.timing(v, { toValue: 1, duration: 850, delay, easing: EXPO, useNativeDriver: native });
+    a.start();
+    return () => a.stop();
+  }, [play, still, delay, v]);
   return (
-    <Text style={[{
-      fontFamily: ar ? (glow ? 'Amiri_700Bold' : 'Amiri_400Regular') : glow ? 'PlayfairDisplay_400Regular_Italic' : 'PlayfairDisplay_400Regular',
-      fontSize: size, lineHeight: Math.round(size * (ar ? 1.5 : 1.14)), color: glow ? '#FFF6DF' : color, textAlign: center ? 'center' : undefined, writingDirection: ar ? 'rtl' : 'ltr',
-      textShadowColor: glow ? 'rgba(255,205,130,0.75)' : 'rgba(0,0,0,0.45)', textShadowRadius: glow ? 22 : 12, textShadowOffset: { width: 0, height: 0 },
-    }, style]}>{children}</Text>
+    <Animated.View style={{ flexDirection: 'row', justifyContent: end ? 'flex-end' : 'flex-start', opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [from * Math.min(width, 700), 0] }) }] }}>
+      {children}
+    </Animated.View>
   );
 }
 
-/** Specks of golden dust rising slowly in the light. */
-function Dust({ width, height }: { width: number; height: number }) {
-  const specks = useMemo(() => Array.from({ length: 14 }, (_, i) => {
-    const r = (n: number) => { const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); }; // same drawing every time
-    return { x: r(1), y: 0.25 + r(2) * 0.6, size: 2 + r(3) * 4, ms: 5200 + r(4) * 5200, wait: r(5) * 4200, light: 0.25 + r(6) * 0.5, dx: (r(7) - 0.5) * 50 };
-  }), []);
-  return <View pointerEvents="none" style={{ position: 'absolute', inset: 0 } as ViewStyle}>{specks.map((s, i) => <Speck key={i} {...s} x={s.x * width} y={s.y * height} />)}</View>;
-}
-
-function Speck({ x, y, size, ms, wait, light, dx }: { x: number; y: number; size: number; ms: number; wait: number; light: number; dx: number }) {
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([Animated.delay(wait), Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: native }), Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: native })]));
-    loop.start();
-    return () => loop.stop();
-  }, [v, ms, wait]);
-  return <Animated.View style={{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size, backgroundColor: '#FFD98A', opacity: v.interpolate({ inputRange: [0, 0.3, 0.7, 1], outputRange: [0, light, light * 0.7, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -130] }) }, { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, dx] }) }] }} />;
+/** One piece of text in the display face (Arabic: the heaviest Cairo). */
+export function Big({ size, color = '#fff', ar, style, children }: { size: number; color?: string; ar?: boolean; style?: StyleProp<TextStyle>; children: React.ReactNode }) {
+  return (
+    <Text numberOfLines={1} adjustsFontSizeToFit style={[{ fontFamily: ar ? 'Cairo_900Black' : 'BarlowCondensed_800ExtraBold', fontSize: ar ? size * 0.82 : size, lineHeight: Math.round(size * (ar ? 1.5 : 0.96)), marginVertical: ar ? -Math.round(size * 0.15) : 0, textTransform: ar ? 'none' : 'uppercase', color, writingDirection: ar ? 'rtl' : 'ltr' }, style]}>{children}</Text>
+  );
 }
 
 /** Full-screen photo that breathes, sinking into the night at the bottom. */
-export function LivingPhoto({ source, wide, position = 'center', night = NIGHT, from = 0.34, tall = 1, dust = true, onReady, style }: {
-  source: number; wide?: number; position?: ImageContentPosition; night?: string; from?: number; /** share of a portrait screen taken by the photo */ tall?: number; dust?: boolean; onReady?: () => void; style?: StyleProp<ViewStyle>;
+export function LivingPhoto({ source, wide, position = 'center', night = NIGHT, from = 0.34, tall = 1, onReady, style }: {
+  source: number; wide?: number; position?: ImageContentPosition; night?: string; from?: number; /** share of a portrait screen taken by the photo */ tall?: number; onReady?: () => void; style?: StyleProp<ViewStyle>;
 }) {
   const { width, height } = useWindowDimensions();
   const still = useReduceMotion();
@@ -89,7 +98,7 @@ export function LivingPhoto({ source, wide, position = 'center', night = NIGHT, 
     loop.start();
     return () => loop.stop();
   }, [zoom, still]);
-  const loaded = () => { Animated.timing(show, { toValue: 1, duration: still ? 0 : 1500, easing: EXPO, useNativeDriver: native }).start(); ready.current?.(); };
+  const loaded = () => { Animated.timing(show, { toValue: 1, duration: still ? 0 : 900, easing: EXPO, useNativeDriver: native }).start(); ready.current?.(); };
   const share = width > height ? 1 : tall;
   const rgb = [1, 3, 5].map((i) => parseInt(night.slice(i, i + 2), 16)).join(',');
   return (
@@ -102,46 +111,7 @@ export function LivingPhoto({ source, wide, position = 'center', night = NIGHT, 
         </Animated.View>
       </View>
       <LinearGradient colors={[`rgba(${rgb},0.55)`, `rgba(${rgb},0.05)`, `rgba(${rgb},0)`]} locations={[0, 0.2, 0.35]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-      {dust && !still && <Dust width={width} height={height} />}
-      <LinearGradient colors={[`rgba(${rgb},0)`, `rgba(${rgb},0.55)`, `rgba(${rgb},0.93)`, night]} locations={share < 1 ? [share * 0.5, share * 0.76, share * 0.91, share * 0.99] : [from, from + 0.2, from + 0.36, Math.min(1, from + 0.56)]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <LinearGradient colors={[`rgba(${rgb},0)`, `rgba(${rgb},0.5)`, `rgba(${rgb},0.85)`, night]} locations={share < 1 ? [share * 0.5, share * 0.76, share * 0.91, share * 0.99] : [from, from + 0.2, from + 0.36, Math.min(1, from + 0.56)]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
     </View>
-  );
-}
-
-const BEAT = 'M0 40 H88 L98 30 L108 40 H122 L130 48 L142 6 L156 72 L166 40 H182 L194 28 L208 40 H300';
-/** The heartbeat of the logo, drawn by a point of light. */
-export function Heartline({ play = true, delay = 0, width = 300 }: { play?: boolean; delay?: number; width?: number }) {
-  const still = useReduceMotion();
-  const [v] = useState(() => new Animated.Value(0));
-  const h = (width * 80) / 300;
-  useEffect(() => {
-    if (!play) return;
-    if (still) { v.setValue(1); return; }
-    const a = Animated.timing(v, { toValue: 1, duration: 1700, delay, easing: Easing.inOut(Easing.cubic), useNativeDriver: false });
-    a.start();
-    return () => a.stop();
-  }, [play, still, delay, v]);
-  const line = (w: number, o: number) => <Path d={BEAT} stroke="url(#beat)" strokeWidth={w} strokeOpacity={o} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
-  return (
-    <View style={{ width, height: h, direction: 'ltr' } as ViewStyle} pointerEvents="none">
-      <Animated.View style={{ position: 'absolute', left: 0, top: 0, height: h, overflow: 'hidden', width: v.interpolate({ inputRange: [0, 1], outputRange: [0, width] }) }}>
-        <Svg width={width} height={h} viewBox="0 0 300 80">
-          <Defs><SvgGradient id="beat" x1="0" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#34D399" stopOpacity="0" /><Stop offset="0.3" stopColor="#34D399" /><Stop offset="0.5" stopColor="#D9F99D" /><Stop offset="0.7" stopColor="#34D399" /><Stop offset="1" stopColor="#34D399" stopOpacity="0" /></SvgGradient></Defs>
-          {line(11, 0.12)}{line(6, 0.25)}{line(2.2, 1)}
-        </Svg>
-      </Animated.View>
-    </View>
-  );
-}
-
-/** White, rounded button of these screens. */
-export function PillButton({ title, icon, onPress, ghost, style }: { title: string; icon?: IonName; onPress: () => void; ghost?: boolean; style?: StyleProp<ViewStyle> }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={() => { haptic.tap(); onPress(); }}
-      style={({ pressed }) => [{ height: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 22, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.985 : 1 }],
-        backgroundColor: ghost ? 'rgba(255,255,255,0.1)' : '#fff', borderWidth: ghost ? 1 : 0, borderColor: 'rgba(255,255,255,0.2)' }, style]}>
-      <T v="bodyStrong" color={ghost ? '#fff' : '#0B1512'} style={{ fontSize: 17 }} numberOfLines={1}>{title}</T>
-      {icon && <Ionicons name={icon} size={19} color={ghost ? '#fff' : '#0B1512'} />}
-    </Pressable>
   );
 }

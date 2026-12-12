@@ -103,9 +103,6 @@ export default function Discover() {
       {/* end card */}
       {ended && (
         <Animated.View style={{ position: 'absolute', width: vw, height: Math.min(vh, height), opacity: endFade, backgroundColor: 'rgba(5,8,15,0.82)', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-          <View style={{ flexDirection: 'row', marginBottom: 18 }}>
-            {['#0A8F4E', '#F8FAFC', '#D21034'].map((c) => <View key={c} style={{ width: 34, height: 5, backgroundColor: c }} />)}
-          </View>
           <T v="h1" color="#fff" center style={{ fontFamily: 'Cairo_700Bold', fontSize: 30, lineHeight: 46 }}>مع بعضانا نسوڤيو دزاير</T>
           <T v="bodyStrong" color="#34D399" center style={{ marginTop: 4, letterSpacing: 1 }}>M3a ba3dana nsoviw Dzair</T>
           <T v="small" color="rgba(255,255,255,0.7)" center style={{ marginTop: 18, marginBottom: 26 }}>{t('disc.endText')}</T>

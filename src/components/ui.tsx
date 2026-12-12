@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput,
   View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useTheme, radius, shadow, levelColor, levelSoft, type Palette } from '@/theme';
+import { VetEyesCtx, type Coach } from '@/components/vet/context';
 import { useI18n } from '@/i18n';
 import type { Level } from '@/types';
 
@@ -185,21 +186,31 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
     outline: { bg: 'transparent', fg: p.text, bd: p.border },
     night: { bg: '#0F172A', fg: '#fff', bd: '#0F172A' },
   }[variant];
+  const { isRTL } = useI18n();
+  const round = p.cinema && variant === 'primary' && !small; // pill ending in a round arrow
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       disabled={disabled || loading}
       onPress={() => { haptic.tap(); onPress?.(); }}
       style={({ pressed }) => [
         {
-          height: small ? 40 : 52, paddingHorizontal: small ? 14 : 20, borderRadius: small ? 12 : 16, backgroundColor: map.bg, borderWidth: 1, borderColor: map.bd,
+          height: small ? 40 : p.cinema ? 60 : 52, paddingHorizontal: small ? 14 : round ? 7 : 20, borderRadius: p.cinema ? 30 : small ? 12 : 16, backgroundColor: map.bg, borderWidth: 1, borderColor: map.bd,
           alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
           alignSelf: full ? 'stretch' : 'flex-start', transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         style,
       ]}
     >
-      {loading ? <ActivityIndicator color={map.fg} /> : (
+      {({ hovered }: { pressed: boolean; hovered?: boolean }) => loading ? <ActivityIndicator color={map.fg} /> : round ? (
+        <>
+          <View style={{ flex: 1, alignItems: 'center', paddingStart: 14 }}><T v="bodyStrong" color={map.fg} style={{ fontSize: 18 }} numberOfLines={1}>{title}</T></View>
+          <View style={[{ width: 46, height: 46, borderRadius: 23, backgroundColor: map.fg, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: icon && icon !== 'arrow-forward' ? '0deg' : hovered ? '0deg' : isRTL ? '45deg' : '-45deg' }] }, Platform.OS === 'web' ? ({ transitionProperty: 'transform', transitionDuration: '250ms' } as object) : null]}>
+            <Ionicons name={icon ?? 'arrow-forward'} size={22} color={map.bg} />
+          </View>
+        </>
+      ) : (
         <>
           {icon && <Ionicons name={icon} size={small ? 16 : 19} color={map.fg} />}
           <T v={small ? 'caption' : 'bodyStrong'} color={map.fg} style={small ? { fontSize: 13 } : undefined}>{title}</T>
@@ -230,26 +241,28 @@ export function IconBtn({ icon, onPress, badge, label, tone, size = 42, mci }: {
   );
 }
 
-export function Input({ label, icon, error, secure, style, hint, ...rest }: TextInputProps & { label?: string; icon?: IonName; error?: string; secure?: boolean; hint?: string }) {
+export function Input({ label, icon, coach, error, secure, style, hint, ...rest }: TextInputProps & { label?: string; icon?: IonName; error?: string; secure?: boolean; coach?: Coach; hint?: string }) {
   const p = useTheme();
   const { lang, isRTL } = useI18n();
   const [show, setShow] = useState(false);
   const [focus, setFocus] = useState(false);
+  const eyes = useContext(VetEyesCtx);
   return (
     <View style={{ marginBottom: 14 }}>
       {!!label && <T v="caption" style={{ marginBottom: 6 }} color={p.textMuted}>{label}</T>}
-      <View style={{ flexDirection: 'row', alignItems: rest.multiline ? 'flex-start' : 'center', backgroundColor: p.surface, borderRadius: 14, borderWidth: 1.5, borderColor: error ? p.danger : focus ? p.primary : p.border, paddingHorizontal: 14, minHeight: 52, gap: 10, paddingVertical: rest.multiline ? 12 : 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: rest.multiline ? 'flex-start' : 'center', backgroundColor: p.surface, borderRadius: p.cinema ? 30 : 14, borderWidth: p.cinema ? 1 : 1.5, borderColor: error ? p.danger : focus ? p.primary : p.border, paddingHorizontal: p.cinema ? 20 : 14, minHeight: p.cinema ? 56 : 52, gap: 10, paddingVertical: rest.multiline ? 12 : 0 }}>
         {icon && <Ionicons name={icon} size={19} color={focus ? p.primary : p.textFaint} />}
         <TextInput
           placeholderTextColor={p.textFaint}
           secureTextEntry={secure && !show}
-          onFocus={(e) => { setFocus(true); rest.onFocus?.(e); }}
-          onBlur={(e) => { setFocus(false); rest.onBlur?.(e); }}
-          style={[{ flex: 1, color: p.text, fontSize: 15, fontFamily: fontFamily(lang, 400), textAlign: isRTL ? 'right' : 'left', minHeight: rest.multiline ? 80 : 48, textAlignVertical: rest.multiline ? 'top' : 'center' }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null, style]}
+                    style={[{ flex: 1, color: p.text, fontSize: 15, fontFamily: fontFamily(lang, 400), textAlign: isRTL ? 'right' : 'left', minHeight: rest.multiline ? 80 : 48, textAlignVertical: rest.multiline ? 'top' : 'center' }, Platform.OS === 'web' ? ({ outlineStyle: 'none', colorScheme: p.dark ? 'dark' : 'light' } as object) : null, style]}
           {...rest}
+          onFocus={(e) => { setFocus(true); eyes?.focus(icon ?? '', !!secure, rest.value ?? '', coach); rest.onFocus?.(e); }}
+          onBlur={(e) => { setFocus(false); eyes?.blur(icon ?? '', rest.value ?? ''); rest.onBlur?.(e); }}
+          onChangeText={(v) => { eyes?.type(v, coach); rest.onChangeText?.(v); }}
         />
         {secure && (
-          <Pressable onPress={() => setShow(!show)} accessibilityLabel="toggle password">
+          <Pressable {...({ onMouseDown: (e: any) => e.preventDefault() } as object) /* the field keeps the cursor */} onPress={() => { setShow(!show); eyes?.peek(!show); }} accessibilityLabel="toggle password">
             <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={p.textFaint} />
           </Pressable>
         )}
@@ -284,8 +297,8 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
       onPress={() => { haptic.tap(); onPress?.(); }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: active ? (p.dark ? p.primary : '#0F172A') : p.surface, borderWidth: 1, borderColor: active ? 'transparent' : p.border }}
     >
-      {icon && <Ionicons name={icon} size={15} color={active ? '#fff' : p.textMuted} />}
-      <T v="caption" color={active ? '#fff' : p.textMuted} style={{ fontSize: 13 }}>{label}</T>
+      {icon && <Ionicons name={icon} size={15} color={active ? (p.cinema ? p.onPrimary : '#fff') : p.textMuted} />}
+      <T v="caption" color={active ? (p.cinema ? p.onPrimary : '#fff') : p.textMuted} style={{ fontSize: 13 }}>{label}</T>
     </Pressable>
   );
 }

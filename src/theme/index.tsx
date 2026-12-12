@@ -37,6 +37,8 @@ export type Palette = {
   infoSoft: string;
   tabBar: string;
   overlay: string;
+  /** opening and sign-in screens: large rounded green buttons */
+  cinema?: boolean;
 };
 
 const light: Palette = {
@@ -87,6 +89,8 @@ const dark: Palette = {
   overlay: 'rgba(0,0,0,0.6)',
 };
 
+const fresh: Palette = { ...light, bg: '#FFFFFF', surface: '#F2F8F5', border: '#DCE9E2', primarySoft: '#DDF5EA', cinema: true };
+
 export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 };
 export const space = (n: number) => n * 4;
 
@@ -110,6 +114,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(() => (isDark ? dark : light), [isDark]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
+
+/** White and green look of the sign-in screens, whatever the light/dark choice. */
+export const FreshTheme = ({ children }: { children: React.ReactNode }) => <ThemeCtx.Provider value={fresh}>{children}</ThemeCtx.Provider>;
 
 export const useTheme = () => useContext(ThemeCtx);
 

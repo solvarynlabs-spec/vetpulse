@@ -1,7 +1,11 @@
 import { Stack } from 'expo-router';
-import { useTheme } from '@/theme';
+import { FreshTheme, useTheme } from '@/theme';
 
-export default function AuthLayout() {
+function Screens() {
   const p = useTheme();
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.bg }, animation: 'slide_from_right' }} />;
+}
+
+export default function AuthLayout() {
+  return <FreshTheme><Screens /></FreshTheme>;
 }
