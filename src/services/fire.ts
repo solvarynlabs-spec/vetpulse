@@ -41,7 +41,7 @@ export function farmAlert(farm: Farm, param: Alert['param'], level: Alert['level
   return true;
 }
 
-/** Registers a fire and raises the critical alert (camera, collars or declared by hand). */
+/** Registers a fire and raises the critical alert (camera, stations or declared by hand). */
 export function declareFire(farm: Farm, lat: number, lng: number, source: FireEvent['source'], score: number, photo?: string): FireEvent {
   const s = useApp.getState();
   const open = s.fires.find((f) => f.active && f.farmId === farm.id && haversine(f.lat, f.lng, lat, lng) < 400);
@@ -86,7 +86,7 @@ export function raiseFrameAlerts(farm: Farm, a: FrameAssessment, photo?: string)
   }
 }
 
-// ---------------------------------------------------------------- collars → possible fire
+// ---------------------------------------------------------------- stations → possible fire
 const lastHerdCheck: Record<string, number> = {};
 
 /**

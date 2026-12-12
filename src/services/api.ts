@@ -1,4 +1,4 @@
-// HTTP + JSON client for the VetPulse server (/backend): collars POST their readings to the server,
+// HTTP + JSON client for the VetPulse server (/backend): stations POST their readings to the server,
 // the app reads them back with plain GET requests.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '@/store';
@@ -59,7 +59,7 @@ export async function fetchLatest(since?: string) {
     `/telemetry/latest${since ? `?since=${encodeURIComponent(since)}` : ''}`, { timeoutMs: 8000 });
 }
 
-/** Last 8-second ECG strip sent by the collar (null until one has arrived). */
+/** Last 8-second ECG strip sent by the station (null until one has arrived). */
 export async function fetchEcgStrip(animalId: string) {
   return api<{ ts: string; fs: number; samples: number[] } | null>(`/animals/${animalId}/ecg/latest`, { timeoutMs: 8000 });
 }

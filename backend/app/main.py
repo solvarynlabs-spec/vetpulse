@@ -352,10 +352,10 @@ async def pair(device_id: str, body: PairIn, user=Depends(current_user), db: Asy
 # ---------------- telemetry over HTTP + JSON ----------------
 @app.post("/ingest/{device}", status_code=202)
 async def ingest_http(device: str, p: dict[str, Any], x_device_key: str | None = Header(None), db: AsyncSession = Depends(get_db)):
-    """The collar POSTs its JSON here every few seconds over Wi-Fi:
+    """The station POSTs its JSON here every few seconds over Wi-Fi:
     {"hr":62,"tp":38.6,"ac":[x,y,z],"gy":[x,y,z],"fp":[4 loads %],"st":1200,"la":36.18,"lo":5.32,"bt":84,"fw":"1.5.0"}
     and an 8-second ECG strip once a minute: {"ecg":{"fs":125,"samples":[µV…]}}.
-    Header X-Device-Key: the collar's secret, set when it is provisioned from the app (first contact registers it)."""
+    Header X-Device-Key: the station's secret, set when it is provisioned from the app (first contact registers it)."""
     if not 2 <= len(device) <= 64 or not all(c.isalnum() or c in "-_:" for c in device):
         raise HTTPException(422, "bad device id")
     row = (await db.execute(text("""
@@ -363,7 +363,7 @@ async def ingest_http(device: str, p: dict[str, Any], x_device_key: str | None =
         WHERE lower(d.id) = lower(:k) OR lower(d.mac) = lower(:k) OR lower(d.name) = lower(:k)
     """), {"k": device})).first()
     if not row:
-        # unknown collar: register it so it can be paired from the app
+        # unknown station: register it so it can be paired from the app
         await db.execute(text("INSERT INTO devices (id, mac, name, model, firmware, device_key) VALUES (:k, :k, :k, 'VP-Collar', :fw, :key) ON CONFLICT DO NOTHING"),
                          {"k": device, "fw": str(p.get("fw", "?")), "key": x_device_key})
         await db.commit()
@@ -400,7 +400,7 @@ async def post_station(animal_id: str, p: dict[str, Any], user=Depends(current_u
 
 @app.get("/animals/{animal_id}/ecg/latest")
 async def ecg_latest(animal_id: str, user=Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """Last 8-second ECG strip sent by the animal's collar (null when none has arrived yet)."""
+    """Last 8-second ECG strip sent by the animal's station (null when none has arrived yet)."""
     if not await can_access_animal(db, user, animal_id):
         raise HTTPException(403, "forbidden")
     r = (await db.execute(text("SELECT ts, fs_hz, samples FROM ecg_blocks WHERE animal_id = :a ORDER BY ts DESC LIMIT 1"), {"a": animal_id})).first()

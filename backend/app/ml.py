@@ -3,7 +3,7 @@
 * Isolation Forest (scikit-learn) trained per animal on its own baseline (all data except the last 24 h).
 * 6-hour forecasting of temperature, heart rate and activity with Holt's linear exponential smoothing,
   90 % prediction interval from the in-sample residuals, and the estimated time before a threshold is crossed.
-* Pan-Tompkins QRS detection on raw ECG blocks when the collar streams them (heart rate, RMSSD, RR irregularity).
+* Pan-Tompkins QRS detection on raw ECG blocks when the station streams them (heart rate, RMSSD, RR irregularity).
 * Threshold / CUSUM checks identical to the mobile engine.
 
 Texts are returned as i18n keys ("key|{json}") so the app shows them in French, Arabic or English.
@@ -25,7 +25,7 @@ from .ingest import thresholds
 
 ENGINE = "VetPulse ML server v1 · scikit-learn IsolationForest + Holt forecast + Pan-Tompkins"
 STEP_MIN = 15          # resampling step
-# Real collar data only.
+# Real station data only.
 SOURCES = ["real"]
 HORIZON_STEPS = 24     # 6 h ahead
 
@@ -233,7 +233,7 @@ async def analyze(db: AsyncSession, animal_id: str) -> dict[str, Any]:
             "series": {"key": "score", "points": [round(float(v), 3) for v in score], "limit": 0.6, "baseline": 0.5},
         })
 
-    # --- ECG (raw blocks streamed by the collar)
+    # --- ECG (raw blocks streamed by the station)
     ecg = (await db.execute(text("SELECT fs_hz, samples FROM ecg_blocks WHERE animal_id = :a AND ts > now() - INTERVAL '10 minutes' ORDER BY ts"), {"a": animal_id})).all()
     if ecg:
         fs = int(ecg[-1].fs_hz)

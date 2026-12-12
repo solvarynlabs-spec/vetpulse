@@ -3,7 +3,7 @@
 // baseline + species thresholds). It is NOT a validated diagnostic model. A trained model
 // (TensorFlow Lite on device, or PyTorch on the FastAPI server) can be plugged in through `AiEngine`.
 import type { Animal, Level, Reading, Thresholds } from '@/types';
-/** one point of an animal's history (from the readings received from its collar) */
+/** one point of an animal's history (from the readings received from its station) */
 export interface PhysioPoint { t: number; hr: number; temp: number; activity: number; rest: number; asym: number; steps: number }
 import { IsolationForest, cusumDown, cusumUp, panTompkins } from './ml';
 
@@ -209,7 +209,7 @@ export const rulesEngine: AiEngine = {
 };
 
 export function analyzeAnimal(animal: Animal, th: Thresholds, latest: Reading | undefined, t: (k: string, p?: Record<string, string | number>) => string, buffer: Reading[] = [], ecg?: { samples: number[]; fs: number }): Analysis {
-  // only the readings actually received from the collar; the ECG strip (8 s @ 125 Hz) when the collar has sent one
+  // only the readings actually received from the station; the ECG strip (8 s @ 125 Hz) when the station has sent one
   const history: PhysioPoint[] = buffer.map((r) => ({ t: r.t, hr: r.hr, temp: r.temp, activity: r.activity, rest: 100 - r.activity, steps: r.steps, asym: Math.abs(r.pressure[2] - r.pressure[3]) + Math.abs(r.pressure[0] - r.pressure[1]) }));
   return rulesEngine.analyze({ animal, thresholds: th, history, latest, ecg }, t);
 }

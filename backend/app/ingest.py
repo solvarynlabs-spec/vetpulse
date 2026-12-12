@@ -1,4 +1,4 @@
-"""Telemetry ingestion (collars POST their JSON over HTTP): store, evaluate thresholds, push / SMS alerts."""
+"""Telemetry ingestion (stations POST their JSON over HTTP): store, evaluate thresholds, push / SMS alerts."""
 from __future__ import annotations
 
 import datetime as dt
@@ -59,7 +59,7 @@ def evaluate(r: dict[str, Any], th: dict[str, float], fences: list[Any]) -> list
 
 
 async def ingest(animal_id: str, r: dict[str, Any], device_id: str | None = None, source: str = "real") -> None:
-    """source='sim' for the collar emulator (test data) — never mixed with real collar readings."""
+    """source='sim' for the station emulator (test data) — never mixed with real station readings."""
     ts = r.get("ts") or dt.datetime.now(dt.UTC)
     async with SessionLocal() as db:
         a = (await db.execute(text("""

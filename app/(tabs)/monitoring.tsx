@@ -120,7 +120,7 @@ function AnimalMonitor({ animal }: { animal: Animal }) {
     return () => { alive = false; };
   }, [animal.id, range]);
   const hist = srv && srv.length ? srv : null;
-  // last 8-second ECG strip sent by the collar (once a minute)
+  // last 8-second ECG strip sent by the station (once a minute)
   const direct = useStations((s) => (device ? s.live[device.id] : undefined));
   const [stored, setEcg] = useState<{ ts: string; fs: number; samples: number[] } | null>(null);
   useEffect(() => {

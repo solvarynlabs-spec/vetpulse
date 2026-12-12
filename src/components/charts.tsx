@@ -163,7 +163,7 @@ export function Sparkline({ data, color, width = 80, height = 28 }: { data: numb
   );
 }
 
-// ---------------------------------------------------------------- ECG strip (real samples sent by the collar, on ECG paper)
+// ---------------------------------------------------------------- ECG strip (real samples sent by the station, on ECG paper)
 export function EcgStrip({ samples, fs, height = 150, color, dark = true, peaks }: { samples: number[]; fs: number; height?: number; color?: string; dark?: boolean; peaks?: number[] }) {
   const [w, onLayout] = useWidth();
   const p = useTheme();

@@ -12,7 +12,7 @@ import { photoSource } from '@/data/photos';
 import { detectCalving, detectEstrus, reproSeries, type CalvingResult, type EstrusResult } from '@/services/repro';
 import type { Animal } from '@/types';
 
-interface Row_ { a: Animal; e?: EstrusResult; c?: CalvingResult; err?: boolean }
+interface Row_ { a: Animal; e?: EstrusResult; c?: CalvingResult }
 
 export default function Repro() {
   const p = useTheme();
@@ -24,14 +24,15 @@ export default function Repro() {
   useEffect(() => {
     let alive = true;
     Promise.all(animals.map(async (a): Promise<Row_> => {
-      if (!a.deviceId) return { a };
-      try { const s = await reproSeries(a); return { a, e: detectEstrus(a, s), c: detectCalving(a, s) }; } catch { return { a, err: true }; }
+      const dated = { a, c: detectCalving(a, []) }; // the expected date is enough to plan the birth
+      if (!a.deviceId) return dated;
+      try { const s = await reproSeries(a); return { a, e: detectEstrus(a, s), c: detectCalving(a, s) }; } catch { return dated; }
     })).then((r) => { if (alive) setRows(r); });
     return () => { alive = false; };
   }, [animals.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const heat = rows?.filter((r) => r.e?.state === 'heat') ?? [];
-  const births = rows?.filter((r) => r.c && (r.c.state === 'imminent' || r.c.state === 'watch')) ?? [];
+  const births = rows?.filter((r) => r.c && (r.c.state === 'imminent' || r.c.state === 'watch' || (r.c.state === 'insufficient' && r.c.daysTo! > -15))) ?? [];
   const fmtT = (ms: number) => fmt.dateTime(new Date(ms).toISOString());
 
   return (
@@ -39,8 +40,7 @@ export default function Repro() {
       <Header title={t('repro.title')} subtitle={t('repro.sub')} />
       <Notice icon="information-circle-outline" text={t('repro.how')} />
 
-      <SectionTitle title={t('repro.heat')} />
-      {rows && heat.length === 0 && <Card><T v="small">{t('repro.noHeat')}</T></Card>}
+      {heat.length > 0 && <SectionTitle title={t('repro.heat')} />}
       {heat.map(({ a, e }) => (
         <Card key={a.id} style={{ marginBottom: 12, borderLeftWidth: 5, borderLeftColor: '#DB2777' }} onPress={() => router.push(`/animal/${a.id}`)}>
           <Row gap={12}>
@@ -73,14 +73,14 @@ export default function Repro() {
             </View>
             <Pill icon={c!.state === 'imminent' ? 'alarm' : 'time-outline'} text={t(c!.state === 'imminent' ? 'repro.imminent' : 'repro.soon')} level={c!.state === 'imminent' ? 'critical' : 'watch'} small />
           </Row>
-          <T v="small" style={{ marginTop: 10 }}>{c!.state === 'imminent' ? t('repro.dropText', { d: c!.drop.toFixed(1) }) : t('repro.watchText', { d: c!.daysTo ?? 0 })}</T>
+          <T v="small" style={{ marginTop: 10 }}>{c!.state === 'imminent' ? t('repro.dropText', { d: c!.drop.toFixed(1) }) : t('repro.watchText', { d: Math.max(0, Math.round(c!.daysTo ?? 0)) })}</T>
         </Card>
       ))}
 
       <SectionTitle title={t('repro.all')} />
       {rows === null && <Card><T v="small">{t('common.loading')}</T></Card>}
       {rows?.length === 0 && <EmptyState icon="female-outline" title={t('repro.none')} />}
-      {rows?.map(({ a, e, c, err }) => (
+      {rows?.map(({ a, e, c }) => (
         <Row key={a.id} gap={12} style={{ padding: 12, borderRadius: 16, backgroundColor: p.surface, marginBottom: 8, borderWidth: 1, borderColor: p.border }}>
           <Image source={photoSource(a.photo)} style={{ width: 40, height: 40, borderRadius: 12 }} contentFit="cover" />
           <View style={{ flex: 1 }}>
@@ -88,8 +88,8 @@ export default function Repro() {
             <T v="caption">{a.reproduction.status === 'n/a' ? t('repro.na') : t(`repro.${a.reproduction.status}`)}</T>
           </View>
           <T v="caption" color={p.textMuted}>
-            {!a.deviceId ? t('repro.noCollar') : err ? t('repro.noData') : e?.state === 'heat' ? t('repro.inHeat') : c?.state === 'imminent' ? t('repro.imminent')
-              : e?.state === 'insufficient' || c?.state === 'insufficient' ? t('repro.insufficient') : c?.state === 'notYet' ? t('repro.inDays', { d: c.daysTo ?? 0 }) : t('repro.normal')}
+            {e?.state === 'heat' ? t('repro.inHeat') : c?.state === 'imminent' ? t('repro.imminent') : c?.daysTo != null ? t('repro.inDays', { d: Math.max(0, Math.round(c.daysTo)) })
+              : a.reproduction.status === 'pregnant' ? t('repro.noData') : ''}
           </T>
           <Ionicons name="chevron-forward" size={16} color={p.textFaint} />
         </Row>

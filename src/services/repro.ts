@@ -1,4 +1,4 @@
-// Reproduction monitoring from the collar data.
+// Reproduction monitoring from the station data.
 //  - Heat (oestrus): activity rises to ~1.5–2× the animal's own level at the same hours of the previous days
 //    (pedometry principle used by commercial activity meters). Best insemination time: 12–18 h after onset in cattle
 //    ("AM/PM rule"), 12–24 h in small ruminants.
@@ -61,7 +61,7 @@ export function detectCalving(a: Animal, series: SeriesPoint[]): CalvingResult {
   return { state: drop >= 0.3 ? 'imminent' : 'watch', drop, daysTo: Math.round(daysTo * 10) / 10, expected: r.expectedBirth };
 }
 
-/** 72 h of activity/temperature stored by the server from the collar's readings. */
+/** 72 h of activity/temperature stored by the server from the station's readings. */
 export async function reproSeries(a: Animal): Promise<SeriesPoint[]> {
   const pts = await fetchHistory(a.id, 72);
   return pts.filter((p) => p.activity != null && p.temp_c != null).map((p) => ({ t: new Date(p.ts).getTime(), activity: p.activity!, temp: p.temp_c! }));
