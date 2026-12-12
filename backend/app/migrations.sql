@@ -47,3 +47,10 @@ ALTER TABLE alerts ADD COLUMN IF NOT EXISTS farm_id TEXT REFERENCES farms(id) ON
 ALTER TABLE alerts ADD COLUMN IF NOT EXISTS photo TEXT;
 CREATE INDEX IF NOT EXISTS alerts_farm_ts ON alerts (farm_id, ts DESC);
 CREATE INDEX IF NOT EXISTS messages_thread_ts ON messages (thread_id, created_at DESC);
+
+-- subscriptions paid by card (app/billing.py). The current plan is the paid row whose end date is not reached yet.
+CREATE TABLE IF NOT EXISTS payments (
+  id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE SET NULL, plan TEXT NOT NULL, amount INTEGER NOT NULL,
+  live BOOLEAN NOT NULL, checkout_id TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), paid_at TIMESTAMPTZ, until TIMESTAMPTZ);
+CREATE INDEX IF NOT EXISTS payments_user ON payments (user_id, created_at DESC);

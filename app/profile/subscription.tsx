@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ImageBackground, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Big, Headline, LivingPhoto, Reveal } from '@/components/Cinema';
 import { Ionicons } from '@/components/icons';
-import { Button, IconBtn, Row, T, haptic, type IonName } from '@/components/ui';
+import { Button, IconBtn, Notice, Row, T, haptic, type IonName } from '@/components/ui';
 import { PHOTOS } from '@/data/photos';
+import { buyPlan, fetchPlan, type PlanState } from '@/services/billing';
 import { useI18n } from '@/i18n';
 import { useApp } from '@/store';
 import { FreshTheme } from '@/theme';
@@ -23,21 +24,60 @@ const PLANS = [
   { key: 'coop' as const, price: '9\u00A0900', animals: 1500, devices: 300, feats: ['all', 'coop', 'multi', 'sms', 'support'] },
   { key: 'enterprise' as const, price: '', animals: 0, devices: 0, feats: ['all', 'multi', 'api', 'support'] },
 ];
-const PAY: { icon: IonName; k: string }[] = [{ icon: 'phone-portrait-outline', k: 'baridimob' }, { icon: 'card-outline', k: 'cib' }, { icon: 'business-outline', k: 'coop' }];
+const PAY: { icon: IonName; k: string }[] = [{ icon: 'card-outline', k: 'edahabia' }, { icon: 'card-outline', k: 'cib' }];
 
 export default function Subscription() {
   return <FreshTheme><Content /></FreshTheme>;
 }
 
 function Content() {
-  const { t, lang } = useI18n();
+  const { t, lang, fmt } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const plan = useApp((s) => s.settings.plan);
-  const setSettings = useApp((s) => s.setSettings);
   const [sel, setSel] = useState<typeof plan>(plan === 'free' ? 'pro' : plan);
   const pl = PLANS.find((x) => x.key === sel)!;
+  const { payment } = useLocalSearchParams<{ payment?: string }>();
+  const [state, setState] = useState<PlanState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(payment ? 'wait' : null);
+
+  // back from the payment page: the server is asked until it knows the result
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      for (let i = 0; on && i < (payment ? 10 : 2); i++) {
+        const s = await fetchPlan().catch(() => null);
+        if (!on) return;
+        if (s) {
+          setState(s);
+          if (!payment) return;
+          if (s.last !== 'pending') {
+            setMsg(s.last === 'paid' ? 'ok' : 'no');
+            if (s.last === 'paid') { setSel(s.plan); haptic.success(); }
+            return;
+          }
+          if (payment === 'no' && i >= 2) { setMsg('no'); return; }
+        }
+        await new Promise((r) => setTimeout(r, 2500));
+      }
+      if (on && payment) setMsg('late');
+    })();
+    return () => { on = false; };
+  }, [payment]);
+
+  const pay = async () => {
+    if (sel !== 'pro' && sel !== 'coop') return;
+    setBusy(true); setMsg(null);
+    try {
+      const s = await buyPlan(sel, lang);
+      if (s) { setState(s); setMsg(s.last === 'paid' ? 'ok' : s.last === 'failed' ? 'no' : 'late'); }
+    } catch { setMsg('err'); } finally { setBusy(false); }
+  };
+
+  const until = state?.until ? fmt.date(state.until) : '';
+  const smaller = plan === 'coop' && sel === 'pro';
   const photoH = Math.round(Math.min(height * 0.5, 460));
 
   return (
@@ -96,9 +136,20 @@ function Content() {
           </View>
 
           <Reveal delay={860} style={{ marginTop: 18 }}>
-            {sel === plan
-              ? <View style={{ height: 56, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark-circle" size={20} color="#6EE7B7" /><T v="bodyStrong" color="#6EE7B7">{t('plan.current')}</T></View>
-              : <Button title={sel === 'enterprise' ? t('plan.contact') : `${t('plan.choose')} ${t(`plan.${sel}`)}`} onPress={() => { if (sel === 'enterprise') router.push('/profile/support'); else { setSettings({ plan: sel }); haptic.success(); } }} />}
+            {!!msg && <Notice tone={msg === 'ok' ? 'success' : msg === 'no' || msg === 'err' ? 'danger' : 'info'} text={t(`pay.${msg}`)} style={{ marginBottom: 12 }} />}
+            {sel === plan && (
+              <View style={{ minHeight: 56, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="checkmark-circle" size={20} color="#6EE7B7" />
+                <T v="bodyStrong" color="#6EE7B7">{until ? t('pay.until', { d: until }) : t('plan.current')}</T>
+              </View>
+            )}
+            {sel === 'enterprise' && <Button title={t('plan.contact')} onPress={() => router.push('/profile/support')} />}
+            {(sel === 'pro' || sel === 'coop') && (smaller
+              ? <Notice text={t('pay.bigger', { d: until })} />
+              : state && !state.ready
+                ? <Notice text={t('pay.soon')} />
+                : <Button title={sel === plan ? t('pay.renew') : t('pay.go', { p: `${pl.price} ${t('unit.da')}` })} loading={busy} onPress={pay} />)}
+            {!!state?.test && <T v="caption" center color="#FCD34D" style={{ marginTop: 10 }}>{t('pay.test')}</T>}
             <T v="caption" center color="rgba(255,255,255,0.5)" style={{ marginTop: 10 }}>{t('plan.note')}</T>
           </Reveal>
 

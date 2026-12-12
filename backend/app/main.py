@@ -21,7 +21,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import assistant, mailer, ml, photo_health, scales, share, stations, vision
+from . import assistant, billing, mailer, ml, photo_health, scales, share, stations, vision
 from .core import SessionLocal, can_access_animal, check_password, current_user, get_db, hash_password, make_token, require_role, settings
 from .ingest import ingest, packet_to_reading
 from .sms import sms_audience
@@ -46,6 +46,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 app.include_router(scales.router)
 app.include_router(stations.router)
 app.include_router(share.router)
+app.include_router(billing.router)
 os.makedirs("firmware", exist_ok=True)
 app.mount("/firmware", StaticFiles(directory="firmware"), name="firmware")  # OTA binaries: firmware/<model>/<version>.bin
 
@@ -65,7 +66,7 @@ WEB = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web")  # output 
 async def web_app(request: Request, call_next):
     """Page loads get the app, its own fetch() calls get the API: both can share one address."""
     path = request.url.path
-    if request.method in ("GET", "HEAD") and os.path.isfile(os.path.join(WEB, "index.html")) and path not in ("/docs", "/openapi.json"):
+    if request.method in ("GET", "HEAD") and os.path.isfile(os.path.join(WEB, "index.html")) and path not in ("/docs", "/openapi.json", "/billing/return"):
         f = os.path.realpath(os.path.join(WEB, path.lstrip("/")))
         if f.startswith(os.path.realpath(WEB) + os.sep) and os.path.isfile(f):
             return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"} if "/_expo/" in path or "/assets/" in path else {"Cache-Control": "no-cache"})

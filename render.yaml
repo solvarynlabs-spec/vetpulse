@@ -17,6 +17,8 @@ services:
         sync: false
       - key: GROQ_API_KEY      # reads photos when Kimi has no credit
         sync: false
+      - key: CHARGILY_SECRET_KEY  # card payments, typed in Render: test_sk_... then live_sk_...
+        sync: false
 databases:
   - name: vetpulse-db
     plan: free
