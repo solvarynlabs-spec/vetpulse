@@ -1,27 +1,46 @@
-// "Continue with Google" (Gmail account) sign-in.
-// The app gets a Google ID token through expo-auth-session (OAuth 2.0 / OpenID Connect).
-// The VetPulse server verifies the token with Google (/auth/google) and returns its own session.
-// Client IDs are created in Google Cloud Console (APIs & Services › Credentials) and set in vetpulse/.env:
-//   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+// "Continue with Google". The server does the exchange with Google (/auth/google/start, /auth/google/callback), so one
+// Google client and one redirect address serve the web site, iPhone and the Android app.
+// What comes back to the app is a single-use code; only the device that started holds the secret that opens it.
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Crypto from 'expo-crypto';
+import * as WebBrowser from 'expo-web-browser';
 import { useApp } from '@/store';
 import { api, setToken } from './api';
 import type { Role, User } from '@/types';
 
-export const GOOGLE_IDS = {
-  web: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-  android: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-  ios: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-};
+const KEY = 'vp-google';
+const web = Platform.OS === 'web';
+export type GoogleResult = { user: User; isNew: boolean } | null;
 
-export const googleConfigured = () =>
-  !!(Platform.OS === 'web' ? GOOGLE_IDS.web : Platform.OS === 'android' ? GOOGLE_IDS.android : GOOGLE_IDS.ios);
+/** The page was reopened by Google with its answer: do not send the visitor elsewhere. */
+export const backFromGoogle = () => web && typeof window !== 'undefined' && /[?&]g=/.test(window.location?.search ?? '');
 
+/** Opens Google. On the web the page leaves and comes back on /login?g=…; in the app the answer is returned here. */
+export async function startGoogle(): Promise<GoogleResult> {
+  const { on } = await api<{ on: boolean }>('/auth/google/config', { timeoutMs: 15000 });
+  if (!on) throw new Error('auth.googleNotConfigured');
+  const verifier = [...Crypto.getRandomBytes(32)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  await AsyncStorage.setItem(KEY, verifier);
+  const challenge = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier);
+  const { apiUrl, lang } = useApp.getState().settings;
+  const url = `${apiUrl.replace(/\/$/, '')}/auth/google/start?challenge=${challenge}&to=${web ? 'web' : 'app'}&lang=${lang}`;
+  if (web) { window.location.assign(url); return null; }
+  const r = await WebBrowser.openAuthSessionAsync(url, 'vetpulse://login');
+  if (r.type !== 'success') return null;
+  const code = /[?&]g=([^&#]+)/.exec(r.url)?.[1];
+  return code ? finishGoogle(code) : null;
+}
 
-/** Opens the VetPulse session from a Google ID token. `isNew` → the user still has to choose a role. */
-export async function signInWithGoogle(idToken: string): Promise<{ user: User; isNew: boolean }> {
+/** Opens the session. null: cancelled, or this answer has already been used. */
+export async function finishGoogle(code: string): Promise<GoogleResult> {
+  const verifier = await AsyncStorage.getItem(KEY);
+  if (!verifier) return null;
+  await AsyncStorage.removeItem(KEY);
+  if (code === 'cancel') return null;
+  if (code === 'error') throw new Error('auth.googleFailed');
+  const r = await api<{ token: string; user: User; isNew: boolean }>('/auth/google/finish', { method: 'POST', json: { code, verifier }, timeoutMs: 15000 });
   const s = useApp.getState();
-  const r = await api<{ token: string; user: User; isNew: boolean }>('/auth/google', { method: 'POST', json: { idToken }, timeoutMs: 15000 });
   setToken(r.token);
   s.upsertUser({ ...r.user, passwordHash: '' });
   useApp.setState({ userId: r.user.id });

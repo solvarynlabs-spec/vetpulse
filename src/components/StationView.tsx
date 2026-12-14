@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { confirmAsk } from '@/components/Confirm';
 import { Ionicons } from '@/components/icons';
 import { Button, Card, Field, Header, Input, Notice, Pill, ProgressBar, Row, Screen, SectionTitle, Sheet, T, haptic, type IonName } from '@/components/ui';
 import { AnimalPicker } from '@/components/animal';
 import { StationEcg, StationPhoto, StationPressure, StationRhythm, Trend } from '@/components/StationCards';
+import { MeasureReport } from '@/components/MeasureReport';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { thresholdsFor, useApp } from '@/store';
@@ -77,7 +78,7 @@ export function StationView({ d }: { d: Device }) {
 
   return (
     <Screen>
-      <Header title={d.name} subtitle={`ESP32-C3 · ${d.cloud ?? d.ip ?? ''}`} />
+      <Header title={d.name} subtitle={d.cloud ?? d.ip ?? ''} />
       <Row gap={8} wrap style={{ marginBottom: 12 }}>
         <Pill icon={online ? 'radio-button-on' : 'cloud-offline-outline'} level={online ? 'normal' : 'watch'} text={online ? t('st.live') : t('st.offline')} small />
         <Pill small icon={d.cloud ? 'cloud-outline' : 'wifi'} text={t(d.cloud ? 'st.viaServer' : 'st.viaWifi')} />
@@ -109,6 +110,8 @@ export function StationView({ d }: { d: Device }) {
         </Row>
         <T v="caption" style={{ marginTop: 8 }}>{animal ? t('st.pairedNote', { a: animal.name }) : t('st.unpairedNote')}</T>
       </Card>
+
+      <MeasureReport animal={animal} live={live} />
 
       <SectionTitle title={t('mon.ecg')} />
       <StationEcg live={live} />
@@ -167,7 +170,6 @@ export function StationView({ d }: { d: Device }) {
       </Card>
 
       <Button title={t('st.tare')} icon="scale-outline" variant="secondary" onPress={tare} loading={busy === 'tare'} disabled={!online} style={{ marginTop: 16 }} />
-      {!d.cloud && <Button title={t('st.report')} icon="code-slash-outline" variant="outline" onPress={() => Linking.openURL(`http://${cleanHost(d.ip ?? '')}/report`)} disabled={!online} style={{ marginTop: 8 }} />}
       {!d.cloud && <Button title={t('st.changeIp')} icon="globe-outline" variant="outline" onPress={() => { setIp(d.ip ?? ''); setMsg(undefined); setIpOpen(true); }} style={{ marginTop: 8 }} />}
       <Button title={t('dev.remove')} icon="trash-outline" variant="ghost" onPress={remove} style={{ marginTop: 8 }} />
 

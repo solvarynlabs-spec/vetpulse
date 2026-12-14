@@ -7,9 +7,6 @@ import { NotificationBanner } from '@/components/NotificationBanner';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
-import * as WebBrowser from 'expo-web-browser';
-
-WebBrowser.maybeCompleteAuthSession();
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
 import { Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold, Cairo_900Black } from '@expo-google-fonts/cairo';
 import { BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
@@ -23,6 +20,7 @@ import { useSharing } from '@/services/share';
 import { usePlan } from '@/services/billing';
 import { SessionBar } from '@/components/SessionBar';
 import { initNotifications } from '@/services/notify';
+import { backFromGoogle } from '@/services/google';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -42,7 +40,7 @@ function Shell() {
   const onSplashDone = useCallback(() => {
     const s = useApp.getState();
     const u = s.users.find((x) => x.id === s.userId);
-    if (!u) router.replace('/onboarding');
+    if (!u) { if (!backFromGoogle()) router.replace('/onboarding'); }
     else if (u.role === 'breeder' && u.farmIds.length === 0) router.replace('/(auth)/farm-setup');
     setSplash(false);
   }, [router]);

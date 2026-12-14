@@ -1,5 +1,5 @@
 import { PDF_FOOTER } from '@/data/team';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Share } from 'react-native';
 import { Button, Card, Header, Notice, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { BarChart, LineChart } from '@/components/charts';
@@ -10,10 +10,12 @@ import { useRights } from '@/services/billing';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { thresholdsFor, useApp, useLive } from '@/store';
+import { fetchHistory } from '@/services/api';
 import { exportPdf, html, reportShell } from '@/services/pdf';
 import { insuranceCertificate, qrCards } from '@/services/certificates';
 
 type Range = '7d' | '30d';
+interface Point { t: number; hr: number; temp: number; activity: number }
 
 export default function Reports() {
   const p = useTheme();
@@ -38,10 +40,19 @@ export default function Reports() {
     exportPdf(await qrCards({ animals, t, lang, rtl: isRTL, fmtDate: (d) => fmt.date(d) }), 'cartes-qr-sante.pdf');
   };
   const thMap = useApp((s) => s.thresholds);
-  const buffer = useLive((s) => s.buffer);
+  const live = useLive((s) => s.buffer);
   const [range, setRange] = useState<Range>('7d');
   const hours = range === '7d' ? 168 : 720;
   const monitored = animals.filter((a) => a.deviceId);
+  const ids = monitored.map((a) => a.id).join(',');
+  const [stored, setStored] = useState<Record<string, Point[]>>({});
+  useEffect(() => {
+    let alive = true;
+    if (ids) Promise.all(ids.split(',').map(async (id) => [id, (await fetchHistory(id, hours).catch(() => [])).flatMap((x) => (x.hr != null && x.temp_c != null ? [{ t: new Date(x.ts).getTime(), hr: x.hr, temp: x.temp_c, activity: x.activity ?? 0 }] : []))] as const))
+      .then((all) => { if (alive) setStored(Object.fromEntries(all)); });
+    return () => { alive = false; };
+  }, [ids, hours]);
+  const buffer = useMemo(() => Object.fromEntries(ids.split(',').map((id) => [id, (stored[id]?.length ? stored[id] : live[id] ?? []) as Point[]])), [ids, stored, live]);
 
   // herd health index from the readings received: share of monitored animals within thresholds, per hour
   const evolution = useMemo(() => {
@@ -59,7 +70,7 @@ export default function Reports() {
     return pts.length > 1 ? pts : null;
   }, [monitored.length, thMap, buffer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const perAnimal = useMemo(() => monitored.map((a) => {
+  const perAnimal = useMemo(() => monitored.filter((a) => buffer[a.id]?.length).map((a) => {
     const h = (buffer[a.id] ?? []).map((r) => ({ temp: r.temp, hr: r.hr, activity: r.activity }));
     const avg = (k: 'temp' | 'hr' | 'activity') => (h.length ? h.reduce((s, x) => s + x[k], 0) / h.length : 0);
     return { a, temp: avg('temp'), hr: avg('hr'), act: avg('activity') };

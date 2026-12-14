@@ -29,6 +29,8 @@ h2:before{content:"";width:4px;height:16px;border-radius:2px;background:#10B981;
 .kpi .v{font-size:22px;font-weight:800;letter-spacing:-.5px}.kpi .l{color:#52615A;font-size:10.5px}
 .ok{color:#059669}.warn{color:#D97706}.crit{color:#DC2626}.info{color:#2563EB}
 table{width:100%;table-layout:fixed;word-break:break-word;border-collapse:separate;border-spacing:0;margin:6px 0;border:1px solid #E3EAE6;border-radius:12px;overflow:hidden}
+h2{break-after:avoid}.chart,.kpis,tr,img,.sig{break-inside:avoid}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 th{background:#F1F6F3;color:#334155;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px}
 td,th{padding:8px 10px;text-align:${opts.rtl ? 'right' : 'left'};vertical-align:top;border-bottom:1px solid #EEF2F0}
 tr:last-child td{border-bottom:0}tr:nth-child(even) td{background:#FBFCFB}
@@ -41,6 +43,7 @@ tr:last-child td{border-bottom:0}tr:nth-child(even) td{background:#FBFCFB}
 .note{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;padding:10px 12px;border-radius:10px;margin-top:14px;font-size:10.5px}
 .ft{margin-top:26px;border-top:1px solid #E3EAE6;padding-top:8px;color:#64748B;font-size:9.5px;display:flex;justify-content:space-between}
 .sig{margin-top:40px;display:flex;justify-content:flex-end}.sig div{border-top:1px solid #0F172A;width:230px;text-align:center;padding-top:4px}
+@media screen and (max-width:560px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.cover{display:block;padding:18px}.meta{text-align:start;margin-top:12px}td,th{padding:7px 6px;font-size:10px;letter-spacing:0}}
 </style></head><body><div class="page">
 <div class="cover"><div class="brand">${LOGO}<div><div class="sub">${esc(opts.footer.split(' · ')[0])}</div></div></div>
 <div class="meta"><h1>${esc(title)}</h1>${esc(opts.subtitle ?? '')}<br/>${new Date().toLocaleString()}</div></div>
@@ -80,7 +83,21 @@ function svgBars(items: { label: string; value: number; color?: string }[], unit
   }).join('')}</svg>`;
 }
 
+/** ECG on its usual paper: one small square 40 ms, one large square 200 ms, one row per 4 s. */
+function svgEcg(mv: number[], fs: number) {
+  const W = 720, H = 120, per = fs * 4, sq = W / 20;
+  const lo = Math.min(...mv), hi = Math.max(...mv), k = (H - 24) / (hi - lo || 1);
+  const lines = (step: number) => Array.from({ length: Math.floor(W / step) + 1 }, (_, i) => `M${(i * step).toFixed(1)},0V${H}`).join('') + Array.from({ length: Math.floor(H / step) + 1 }, (_, i) => `M0,${(i * step).toFixed(1)}H${W}`).join('');
+  const rows: string[] = [];
+  for (let a = 0; a + fs / 2 < mv.length; a += per) {
+    const d = mv.slice(a, a + per).map((x, i) => `${i ? 'L' : 'M'}${((i / per) * W).toFixed(1)},${(12 + (hi - x) * k).toFixed(1)}`).join('');
+    rows.push(`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;direction:ltr;margin-bottom:4px"><path d="${lines(sq / 5)}" stroke="#FDECEC" stroke-width=".5"/><path d="${lines(sq)}" stroke="#F8C9C9" stroke-width=".7"/><path d="${d}" fill="none" stroke="#0F172A" stroke-width="1.2" stroke-linejoin="round"/></svg>`);
+  }
+  return rows.join('');
+}
+
 export const html = {
+  ecg: (title: string, mv: number[], fs: number) => `<div class="chart"><div class="t">${esc(title)}</div>${svgEcg(mv, fs)}</div>`,
   esc,
   table: (head: string[], rows: (string | number)[][]) => `<table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${typeof c === 'string' && c.startsWith('<span class="badge') ? c : esc(c)}</td>`).join('')}</tr>`).join('')}</table>`,
   kpis: (items: { v: string | number; l: string; cls?: string }[]) => `<div class="kpis">${items.map((k) => `<div class="kpi"><div class="v ${k.cls ?? ''}">${esc(k.v)}</div><div class="l">${esc(k.l)}</div></div>`).join('')}</div>`,
@@ -99,9 +116,26 @@ export async function exportPdf(htmlDoc: string, fileName: string) {
   router.push('/report-preview');
 }
 
+/** expo-print prints the page of the app itself in a browser: here the document is printed, alone, from its own frame. */
+function printFrame(htmlDoc: string, fileName = 'VetPulse') {
+  document.getElementById('vp-print')?.remove();
+  const f = document.createElement('iframe');
+  f.id = 'vp-print';
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:820px;height:1px;border:0;opacity:0;pointer-events:none';
+  return new Promise<void>((ok) => {
+    f.onload = () => {
+      const w = f.contentWindow;
+      if (w) { w.document.title = fileName.replace(/\.pdf$/, ''); w.focus(); w.print(); }
+      ok();
+    };
+    f.srcdoc = htmlDoc;
+    document.body.appendChild(f);
+  });
+}
+
 export async function exportPdfFile(htmlDoc: string, fileName: string) {
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html: htmlDoc });
+    await printFrame(htmlDoc, fileName);
     return;
   }
   const { uri } = await Print.printToFileAsync({ html: htmlDoc });
@@ -109,5 +143,6 @@ export async function exportPdfFile(htmlDoc: string, fileName: string) {
 }
 
 export async function printPdf(htmlDoc: string) {
+  if (Platform.OS === 'web') return printFrame(htmlDoc);
   await Print.printAsync({ html: htmlDoc });
 }

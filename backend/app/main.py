@@ -21,7 +21,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import assistant, billing, mailer, ml, photo_health, scales, share, stations, vision
+from . import assistant, billing, google, mailer, ml, photo_health, scales, share, stations, vision
 from .core import SessionLocal, can_access_animal, check_password, current_user, get_db, hash_password, make_token, require_role, settings
 from .ingest import ingest, packet_to_reading
 from .sms import sms_audience
@@ -47,6 +47,7 @@ app.include_router(scales.router)
 app.include_router(stations.router)
 app.include_router(share.router)
 app.include_router(billing.router)
+app.include_router(google.router)
 os.makedirs("firmware", exist_ok=True)
 app.mount("/firmware", StaticFiles(directory="firmware"), name="firmware")  # OTA binaries: firmware/<model>/<version>.bin
 
@@ -66,7 +67,7 @@ WEB = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web")  # output 
 async def web_app(request: Request, call_next):
     """Page loads get the app, its own fetch() calls get the API: both can share one address."""
     path = request.url.path
-    if request.method in ("GET", "HEAD") and os.path.isfile(os.path.join(WEB, "index.html")) and path not in ("/docs", "/openapi.json", "/billing/return"):
+    if request.method in ("GET", "HEAD") and os.path.isfile(os.path.join(WEB, "index.html")) and path not in ("/docs", "/openapi.json", "/billing/return", "/auth/google/start"):
         f = os.path.realpath(os.path.join(WEB, path.lstrip("/")))
         if f.startswith(os.path.realpath(WEB) + os.sep) and os.path.isfile(f):
             return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"} if "/_expo/" in path or "/assets/" in path else {"Cache-Control": "no-cache"})
@@ -132,40 +133,6 @@ async def login(body: LoginIn, req: Request, db: AsyncSession = Depends(get_db))
         raise HTTPException(401, "bad credentials")
     farms = [str(r.id) for r in (await db.execute(text("SELECT id FROM farms WHERE owner_id = :u"), {"u": u.id})).all()]
     return {"token": make_token(str(u.id), u.role), "user": user_out(u, farms)}
-
-
-class GoogleIn(BaseModel):
-    idToken: str
-
-
-GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
-
-
-@app.post("/auth/google")
-async def google_sign_in(body: GoogleIn, db: AsyncSession = Depends(get_db)):
-    """'Continue with Google': the ID token is checked by Google (signature, expiry), then audience/issuer here."""
-    allowed = {x.strip() for x in settings.google_client_ids.split(",") if x.strip()}
-    if not allowed:
-        raise HTTPException(503, "google sign-in not configured (GOOGLE_CLIENT_IDS)")
-    async with httpx.AsyncClient(timeout=10) as client:
-        r = await client.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": body.idToken})
-    if r.status_code != 200:
-        raise HTTPException(401, "invalid google token")
-    info = r.json()
-    if info.get("aud") not in allowed or info.get("iss") not in GOOGLE_ISSUERS or str(info.get("email_verified")).lower() != "true":
-        raise HTTPException(401, "invalid google token")
-    email = str(info["email"]).lower()
-    u = (await db.execute(text("SELECT * FROM users WHERE email = :e"), {"e": email})).first()
-    is_new = u is None
-    if is_new:
-        # no password: this account signs in with Google (a random, unusable hash fills the column)
-        u = (await db.execute(text("INSERT INTO users (name, email, role, password_hash, verified) VALUES (:n, :e, 'breeder', :h, TRUE) RETURNING *"),
-                              {"n": info.get("name") or email.split("@")[0], "e": email, "h": hash_password(secrets.token_urlsafe(32))})).first()
-    elif not u.verified:
-        u = (await db.execute(text("UPDATE users SET verified = TRUE WHERE id = :u RETURNING *"), {"u": u.id})).first()
-    await db.commit()
-    farms = [str(x.id) for x in (await db.execute(text("SELECT id FROM farms WHERE owner_id = :u"), {"u": u.id})).all()]
-    return {"token": make_token(str(u.id), u.role), "user": user_out(u, farms), "isNew": is_new}
 
 
 class RoleIn(BaseModel):

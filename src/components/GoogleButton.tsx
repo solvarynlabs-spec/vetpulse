@@ -1,12 +1,12 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import * as Google from 'expo-auth-session/providers/google';
+import { useLocalSearchParams } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { Row, T, haptic } from '@/components/ui';
 import { VetEyesCtx } from '@/components/vet/context';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
-import { GOOGLE_IDS, googleConfigured, signInWithGoogle } from '@/services/google';
+import { finishGoogle, startGoogle, type GoogleResult } from '@/services/google';
 
 /** Official four-colour Google "G". */
 export function GoogleG({ size = 20 }: { size?: number }) {
@@ -46,24 +46,20 @@ function Face({ onPress, loading }: { onPress: () => void; loading?: boolean }) 
 }
 
 function LiveGoogleButton({ onSignedIn, onError }: { onSignedIn: (isNew: boolean) => void; onError: (key: string) => void }) {
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    webClientId: GOOGLE_IDS.web,
-    androidClientId: GOOGLE_IDS.android,
-    iosClientId: GOOGLE_IDS.ios,
-    selectAccount: true,
-  });
+  const { g } = useLocalSearchParams<{ g?: string }>();
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!response) return;
-    if (response.type === 'success' && response.params.id_token) {
-      setBusy(true);
-      signInWithGoogle(response.params.id_token)
-        .then(({ isNew }) => { haptic.success(); onSignedIn(isNew); })
-        .catch(() => { haptic.error(); onError('auth.googleFailed'); })
-        .finally(() => setBusy(false));
-    } else if (response.type === 'error') onError('auth.googleFailed');
-  }, [response]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Face loading={busy || !request} onPress={() => { haptic.tap(); promptAsync().catch(() => onError('auth.googleFailed')); }} />;
+  const run = async (f: () => Promise<GoogleResult>) => {
+    setBusy(true);
+    try {
+      const r = await f();
+      if (r) { haptic.success(); onSignedIn(r.isNew); }
+    } catch (e) {
+      haptic.error();
+      onError((e as Error).message === 'auth.googleNotConfigured' ? 'auth.googleNotConfigured' : 'auth.googleFailed');
+    } finally { setBusy(false); }
+  };
+  useEffect(() => { if (g) void Promise.resolve().then(() => run(() => finishGoogle(g))); }, [g]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Face loading={busy} onPress={() => { if (!busy) { haptic.tap(); run(startGoogle); } }} />;
 }
 
 /** "or" divider + "Continue with Google" button. */
@@ -77,9 +73,7 @@ export function GoogleSignIn({ onSignedIn, onError }: { onSignedIn: (isNew: bool
         <T v="caption" color={p.textFaint}>{t('auth.or')}</T>
         <View style={{ flex: 1, height: 1, backgroundColor: p.border }} />
       </Row>
-      {googleConfigured()
-        ? <LiveGoogleButton onSignedIn={onSignedIn} onError={onError} />
-        : <Face onPress={() => { haptic.warn(); onError('auth.googleNotConfigured'); }} />}
+      <LiveGoogleButton onSignedIn={onSignedIn} onError={onError} />
     </View>
   );
 }

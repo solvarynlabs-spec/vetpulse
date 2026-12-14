@@ -11,6 +11,7 @@ import { LiveCameraCard } from '@/components/LiveCamera';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useAnimals, useApp, useLive } from '@/store';
+import { MeasureReport } from '@/components/MeasureReport';
 import { fetchEcgStrip, fetchHistory } from '@/services/api';
 import { useStations } from '@/services/station';
 import { StationPhoto, StationPressure, StationRhythm } from '@/components/StationCards';
@@ -157,6 +158,8 @@ function AnimalMonitor({ animal }: { animal: Animal }) {
       {range !== 'live' && srvState === 'error' && <Notice tone="warning" text={t('mon.realHistory')} style={{ marginTop: 10 }} />}
       {range !== 'live' && srvState === 'ok' && <Notice tone={srv?.length ? 'success' : 'info'} icon="server-outline" text={srv?.length ? t('mon.serverHistory', { n: srv.length }) : t('mon.noHistory')} style={{ marginTop: 10 }} />}
       <View style={{ height: 12 }} />
+
+      {(r.station || direct?.json) && <MeasureReport animal={animal} live={direct} ready />}
 
       {/* ECG */}
       <Card tone="night" style={{ marginBottom: 12 }}>
