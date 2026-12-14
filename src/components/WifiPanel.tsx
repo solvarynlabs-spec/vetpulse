@@ -3,13 +3,12 @@ import { Animated, Easing, Platform, View } from 'react-native';
 import { Button, Card, Input, Notice, ProgressBar, Row, SectionTitle, T, haptic } from '@/components/ui';
 import { confirmAsk } from '@/components/Confirm';
 import { Ionicons } from '@/components/icons';
-import { api } from '@/services/api';
 import { useRights } from '@/services/billing';
 import { useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 import { useApp, uid } from '@/store';
 import { phoneNetwork, probe, scanLan, wifiErrorKey, type PhoneNet, type WifiFound } from '@/services/wifi';
-import { CODE_RE, cleanCode, cleanHost, fetchCloud, hostedPage, ipBlocked, stationSensors } from '@/services/station';
+import { CODE_RE, cleanCode, fetchCloud, findByIp, hostedPage, ipBlocked, stationSensors } from '@/services/station';
 import type { Device } from '@/types';
 
 const native = Platform.OS !== 'web';
@@ -88,17 +87,17 @@ export function WifiPanel({ onAdded }: { onAdded: (d: Device) => void }) {
     setErr(undefined);
     if (!host.trim()) return;
     setAdding('manual');
-    if (ipBlocked) { // the browser of an iPhone refuses this address: the server finds the station on the same Internet box
-      try {
-        const r = await api<{ code: string }>(`/stations/nearby?ip=${encodeURIComponent(cleanHost(host))}`, { timeoutMs: 15000 });
-        setAdding(undefined);
-        if (await confirmAsk({ title: t('wifi.foundTitle', { c: r.code }), message: t('wifi.foundSub') })) { setHost(''); await addCloud(r.code); }
-      } catch { haptic.error(); setErr(t('wifi.err.ios')); setAdding(undefined); }
-      return;
+    if (!ipBlocked) {
+      try { const d = await probe(host, hostedPage ? 30_000 : undefined); await add(d); setHost(''); setAdding(undefined); return; }
+      catch (e) { if (!hostedPage) { haptic.error(); setErr(t(wifiErrorKey(e))); setAdding(undefined); return; } }
     }
-    try { const d = await probe(host, hostedPage ? 30_000 : undefined); await add(d); setHost(''); }
-    catch (e) { haptic.error(); setErr(t(hostedPage ? 'wifi.err.hosted' : wifiErrorKey(e))); }
-    finally { setAdding(undefined); }
+    { // the browser refused http://<ip> (always on an iPhone): the server finds the station on the same Internet box
+      try {
+        const r = await findByIp(host);
+        setAdding(undefined);
+        if (r.exact || await confirmAsk({ title: t('wifi.foundTitle', { c: r.code }), message: t('wifi.foundSub') })) { setHost(''); await addCloud(r.code); }
+      } catch { haptic.error(); setErr(t(ipBlocked ? 'wifi.err.ios' : 'wifi.err.hosted')); setAdding(undefined); }
+    }
   };
 
   const addCloud = async (value = code) => {

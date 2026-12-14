@@ -181,10 +181,11 @@ async def nearby(ip: str, req: Request, user=Depends(current_user)):
     push from the same Internet box as the phone. The app then shows the code, to be compared with the screen."""
     net, now = _net(req), time.time()
     here = [(c, v) for c, v in LIVE.items() if net and v.net == net and now - v.at < 20]
-    found = [c for c, v in here if v.ip == ip] or [c for c, v in here if not v.ip]
+    exact = [c for c, v in here if v.ip == ip]
+    found = exact or [c for c, v in here if not v.ip]
     if len(found) != 1:
         raise HTTPException(404, "no station at this address")
-    return {"code": found[0]}
+    return {"code": found[0], "exact": bool(exact)}
 
 
 @router.get("/{code}/live")

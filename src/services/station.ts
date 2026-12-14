@@ -89,9 +89,20 @@ export const hostedPage = web && typeof window !== 'undefined' && window.locatio
 /** iPhone and iPad: every browser there (Chrome included) refuses http://<ip> from an https page. */
 export const ipBlocked = hostedPage && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 /** An https page may only read http://<ip> in Chrome and Edge, once the user has allowed access to the local network. */
-const lan = (host: string) => (hostedPage ? { targetAddressSpace: /^(localhost|127\.)/.test(cleanHost(host)) ? 'loopback' : 'local' } : {}) as RequestInit;
+let space = 'local'; // Chrome before version 142 calls it 'private'
+const lan = (host: string) => (hostedPage ? { targetAddressSpace: /^(localhost|127\.)/.test(cleanHost(host)) ? 'loopback' : space } : {}) as RequestInit;
 
 async function get(host: string, path: string, ms: number) {
+  try { return await read(host, path, ms); }
+  catch (e) {
+    if (!hostedPage || (e as Error).name === 'AbortError') throw e;
+    const old = space;
+    space = old === 'local' ? 'private' : 'local';
+    try { return await read(host, path, ms); } catch { space = old; throw e; }
+  }
+}
+
+async function read(host: string, path: string, ms: number) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -112,6 +123,8 @@ export const CODE_RE = /^VP-[A-Z2-9]{8}$/;
 export const cleanCode = (c: string) => { const x = c.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^VP/, ''); return `VP-${x}`; };
 interface CloudLive { ageMs: number | null; photo: number; station: StationJson | null }
 export const fetchCloud = (code: string, after = 0) => api<CloudLive>(`/stations/${code}/live?after=${after}`, { timeoutMs: 8000 });
+/** The https site is not always allowed to open http://<ip>: the server then says which station has this address, on the same Internet box. */
+export const findByIp = (host: string) => api<{ code: string; exact: boolean }>(`/stations/nearby?ip=${encodeURIComponent(cleanHost(host))}`, { timeoutMs: 15000 });
 const fetchCloudPhoto = (code: string) => api<{ n: number; jpeg: string }>(`/stations/${code}/photo`, { timeoutMs: 10000 });
 const CLOUD_STALE_MS = 12_000; // the station pushes every 2 s
 
@@ -185,7 +198,14 @@ function watch(deviceId: string) {
         j = c.station;
         if (c.photo && c.photo !== photoN) await fetchCloudPhoto(d.cloud).then((x) => { photo = `data:image/jpeg;base64,${x.jpeg}`; photoN = x.n; }).catch(() => {});
       } else {
-        j = await fetchStation(d.ip!);
+        try {
+          if (ipBlocked) throw new Error('http-refused');
+          j = await fetchStation(d.ip!);
+        } catch (e) { // same station, read through the server from now on
+          const r = hostedPage ? await findByIp(d.ip!).catch(() => null) : null;
+          if (r?.exact && !stopped) useApp.getState().patchDevice(deviceId, { cloud: r.code });
+          throw e;
+        }
         if (web && j.camera.image_bytes > 0 && j.id !== photoN && Date.now() - photoAt > 4000) {
           photoAt = Date.now();
           const n = j.id;
@@ -207,7 +227,7 @@ function watch(deviceId: string) {
       if (d.animalId) {
         const r = toReading(d, j, useLive.getState().latest[d.animalId]);
         if (r) handleReading(d.animalId, r);
-        if (!d.cloud && now - relayAt >= RELAY_MS) { // in cloud mode the server already has everything
+        if (d.cloud !== d.id && now - relayAt >= RELAY_MS) { // added by its code: the server already has everything
           relayAt = now;
           const strip = live.ecg.length >= live.fs * ECG_SECONDS && now - ecgAt >= ECG_RELAY_MS;
           if (strip) ecgAt = now;
